@@ -87,4 +87,26 @@ describe('syncDevAuth', () => {
     expect(store.get('admin')?.storage[appOrigin]?.['token']).toBe('t2');
     expect(store.get('admin')?.devAuth?.[appOrigin]?.expiresAt).toBe('2099-02-01T00:00:00.000Z');
   });
+
+  it('force — вход выдаётся заново, хотя прежний по сроку годен', async () => {
+    const store = new SessionStore(dir);
+    const before = issued;
+    const report = await syncDevAuth(store, [appOrigin], client, { force: true });
+    expect([report.profiles.find((p) => p.id === 'admin')?.state, issued]).toEqual(['issued', before + 1]);
+  });
+
+  it('приложение отозвало сессию до срока (401) — при следующей загрузке вход новый; повторные 401 не выдают его каждый раз', async () => {
+    const store = new SessionStore(dir);
+    const before = issued;
+    await store.ensureFresh('admin', appOrigin);
+    expect(issued).toBe(before);
+    store.noteUnauthorized('admin', appOrigin);
+    await store.ensureFresh('admin', appOrigin);
+    expect(issued).toBe(before + 1);
+    store.noteUnauthorized('admin', appOrigin);
+    await store.ensureFresh('admin', appOrigin);
+    expect(issued).toBe(before + 1);
+    store.noteUnauthorized('нет-такого', appOrigin);
+    expect(await store.ensureFresh('нет-такого', appOrigin)).toBeNull();
+  });
 });

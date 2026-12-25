@@ -53,8 +53,8 @@ export function MapToolbar(props: MapToolbarProps) {
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b bg-background px-3 py-2" data-testid="toolbar">
-        <div className="flex shrink-0 items-center gap-2">
+      <header className="flex items-center gap-3 max-[700px]:flex-wrap border-b bg-background px-3 py-2" data-testid="toolbar">
+        <div className="flex shrink-0 items-center gap-2 max-[700px]:flex-wrap max-[700px]:shrink">
           <MapSelect catalog={catalog} catalogLoading={catalogLoading} loader={loader} />
           {hasDocument ? <ViewTabs /> : null}
         </div>

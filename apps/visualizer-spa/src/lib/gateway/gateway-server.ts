@@ -88,6 +88,9 @@ async function forward(req: Request, target: GatewayTarget, store: SessionStore)
   });
   const setCookies = res.headers.getSetCookie();
   store.absorbSetCookies(target.profile, target.origin, setCookies);
+  if (res.status === 401) {
+    store.noteUnauthorized(target.profile, target.origin);
+  }
   const headers = browserHeaders(res.headers, setCookies, target, gatewayOrigin);
   const type = res.headers.get('content-type') ?? '';
   if (type.includes('text/html') && req.method === 'GET') {

@@ -15,7 +15,7 @@ curl -fsSL https://raw.githubusercontent.com/inexbrand/live-app-map/master/insta
 Клонирует Live App Map в `~/.live-app-map` (`LAM_HOME`), ставит `@live-app-map/sdk` из последнего релиза `sdk-v*`
 (`LAM_SDK_TARBALL` — свой tarball), создаёт `.live-app-map/config.ts` и `states.ts`, прячет `map.json` в .gitignore,
 кладёт скилл агента в `.claude/skills/live-app-map/`. Повтор ничего не затирает. Логика — команда `init` (`packages/cli/src/init.ts`).
-Дальше из `~/.live-app-map`: `bun run scan -- --project <путь>` и `bun run dev -- --project <путь>` (`--` обязателен).
+Дальше из `~/.live-app-map`: `bun run scan -- --project <путь>` и `bun run start -- --project <путь>` (`--` обязателен).
 Windows: длинный путь к проекту или `LAM_HOME` (≈ 100+ символов) — `bun` падает «File name too long / failed to symlink»; держите проект и `LAM_HOME` в коротком пути (`C:/work/...`).
 Релиз sdk: версия в `packages/sdk/package.json`, тег `sdk-v<версия>` → workflow `release-sdk` собирает tarball (`bun run --cwd packages/sdk pack:tarball`).
 
@@ -31,6 +31,7 @@ Windows: длинный путь к проекту или `LAM_HOME` (≈ 100+ �
 | `@live-app-map/scanner-react-router` | React Router и TanStack Router: экраны и переходы |
 | `@live-app-map/scanner-source` | исходники через TS compiler API: сервисы, роуты Elysia/Hono/Express с комментариями, схемой входа (Elysia `t.`, zod) и проверками доступа, вызовы Drizzle/Prisma, таблицы, функции с JSDoc, вызовы API фронтенда и связь экран → роут |
 | `@live-app-map/scanner-docs` | раздел карты `docs`: эпохи `docs/epoch/<задача>#<дата>/` (готовность по открытым пунктам 09-bugs), `docs/agent-notes`, CLAUDE.md/AGENTS.md/README, `docs/*.md` |
+| `@live-app-map/checks` | проверка экранов: правила, группировка проблем, отчёты на диске |
 | `@live-app-map/iframe-policy` | pure reconcile budget |
 | `@live-app-map/export-appmap` | экспорт `.appmap` zip (bridge из liveappmap) |
 | `@live-app-map/plugin-api` | контракты плагинов + `applyPlugins` |
@@ -48,8 +49,11 @@ bun install
 bun run typecheck
 bun test
 bun run scan -- --project ../korbor   # → ../korbor/.live-app-map/map.json
-bun run dev -- --project ../korbor    # visualizer :4310 с картой проекта
+bun run start -- --project ../korbor  # визуализатор :4310 с картой проекта (собранный интерфейс)
+bun run check -- --project ../korbor  # проверка всех экранов под всеми ролями
 ```
+
+Править сам визуализатор — `bun run dev -- --project ../korbor` (HMR, открывается медленнее).
 
 Откройте http://localhost:4310 → в списке карт **korbor** (все приложения одной картой).
 
@@ -59,6 +63,29 @@ bun run dev -- --project ../korbor    # visualizer :4310 с картой про�
 визуализатор отдаёт `GET /__lam_project/states` (экспорты `states.ts`, перечитываются при правке).
 `bun run scan:korbor` — короткая запись `scan --project` для соседнего `../korbor` (`KORBOR_DIR`).
 Срезы старых карт korbor для тестов — `test-fixtures/maps/`.
+
+### Проверка экранов
+
+Вид «Проверка» или команда `check` открывают каждый экран карты (и каждое состояние из `states.ts`) под каждой ролью
+в headless-браузере. Приложения проекта должны быть запущены. Что ищется — `CHECK_RULES` в `packages/checks/src/schema.ts`:
+
+- экран не открылся, упал, пуст, завис на загрузке; разные экраны показывают одно и то же; состояние не открылось;
+- ошибки JavaScript и консоли, запросы с 4xx/5xx, без ответа и медленные; нет доступа под ролью;
+- вёрстка шире окна (ширины 390 и 768), битые картинки, невидимый текст, кнопки и поля без подписи;
+- вид изменился с прошлой проверки — снимки «было» и «стало».
+
+Экран с ошибкой открывается второй раз: не повторилась — заметка, а не ошибка. Ответ 429 не считается: его вызывает темп проверки.
+Проблемы сгруппированы, у каждой — экраны со снимками, задача для ИИ и перепроверка. На карте у экрана видно число ошибок.
+
+```bash
+bun run check -- --project ../korbor --widths 390,768 --fail-on warning --json report.json
+```
+
+`--fail-on error|warning|none` (по умолчанию `error`); код выхода: 0 — чисто, 1 — есть проблемы, 2 — проверка не запустилась.
+Отчёты и снимки — `.lam-checks/` (вне git: на снимках данные под входом), хранится 10 последних. ИИ-агент читает их через MCP:
+`list_check_problems`, `get_check_problem`.
+
+Визуализатор отвечает только этой машине: он отдаёт исходники, строки тестовой БД и профили входа.
 
 ### UI kit (канон)
 
@@ -198,5 +225,7 @@ bun run dev -- --project ../korbor
 | `bun run doctor` | CLI doctor по каталогу приложения |
 | `bun run build` | build всех workspaces |
 | `bun run scan -- --project <каталог>` | скан проекта по `.live-app-map/config.ts` → `.live-app-map/map.json` |
+| `bun run start -- --project <каталог> [--port N]` | визуализатор на собранном интерфейсе; пересобирает, если исходники новее |
+| `bun run check -- --project <каталог>` | проверка всех экранов: ошибки, вёрстка, доступность, скорость |
 | `bun run dev -- --project <каталог> [--port N]` | dev SPA (порт **4310** по умолчанию) с картой и состояниями проекта |
 | `bun run browser:stop` | погасить постоянный headless Helium трансляции экранов (CDP :9341 или `LAM_STREAM_CDP_PORT`; живёт после остановки dev, профиль в `%LOCALAPPDATA%/live-app-map/stream-browser/<порт>`) |

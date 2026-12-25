@@ -12,12 +12,12 @@ const boom = finding('js-exception', 'x is null');
 const gate = finding('server-error', 'GET /a — 502', ['тело']);
 const warn = finding('console-error', 'ключ');
 
-test('перепроверяются только экраны с ошибками', () => {
-  expect([needsConfirmation(screen('', [warn, boom])), needsConfirmation(screen('', [warn])), needsConfirmation(screen('', []))]).toEqual([true, false, false]);
+test('перепроверяются экраны с ошибками и медленные', () => {
+  expect([needsConfirmation(screen('', [warn, boom])), needsConfirmation(screen('', [warn])), needsConfirmation(screen('', [])), needsConfirmation(screen('', [finding('slow-request', 'GET /a')]))]).toEqual([true, false, false, true]);
 });
 
 test('повторилась — ошибка, не повторилась — заметка; остальное из второго открытия', () => {
-  const r = confirmScreen(screen('было', [boom, gate, warn]), screen('стало', [boom]));
+  const r = confirmScreen(screen('было', [boom, gate, warn, finding('slow-request', 'GET /a')]), screen('стало', [boom]));
   expect(r.excerpt).toBe('стало');
   expect(r.findings.map((f) => [f.rule, f.message])).toEqual([['js-exception', 'x is null'], ['flaky', 'Сервер ответил ошибкой: GET /a — 502']]);
 });

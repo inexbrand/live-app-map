@@ -19,6 +19,9 @@ export type ShotStore = {
 export const SCREEN_TIMEOUT_MS = 60_000;
 /** Пауза на перестройку вёрстки после смены ширины, мс. */
 const REFLOW_MS = 250;
+/** Пауза между снимками и сколько раз ждать, пока картинка замрёт: вечная анимация не держит проверку. */
+const STEADY_MS = 150;
+const STEADY_TRIES = 12;
 const EXCERPT_MAX = 400;
 
 /** Первая строка ошибки перехода понятными словами. */
@@ -39,6 +42,24 @@ async function overflowAt(page: Page, target: CheckTarget, widths: readonly numb
     out.push(await page.evaluate(probeOverflow));
   }
   return out;
+}
+
+/**
+ * Снимок, когда картинка замерла: графики рисуют себя скриптом уже после загрузки, и снимок
+ * посреди этого в следующей проверке выглядел бы изменением вида.
+ */
+async function steadyShot(page: Page): Promise<Uint8Array> {
+  const take = (): Promise<Buffer> => page.screenshot({ type: 'jpeg', quality: 72, animations: 'disabled', caret: 'hide' });
+  let last = await take();
+  for (let i = 0; i < STEADY_TRIES; i++) {
+    await page.waitForTimeout(STEADY_MS);
+    const next = await take();
+    if (next.equals(last)) {
+      return next;
+    }
+    last = next;
+  }
+  return last;
 }
 
 /** Доля изменений против прошлого снимка — на чистой вкладке, чтобы страница не мешала. */
@@ -103,7 +124,7 @@ export async function checkScreen(ctx: BrowserContext, target: CheckTarget, widt
     const stepError = await runStateSteps(page, target.steps);
     const pending = requests.pending();
     const seen: SeenPage = await page.evaluate(probePage);
-    const jpeg = await page.screenshot({ type: 'jpeg', quality: 72, animations: 'disabled', caret: 'hide' });
+    const jpeg = await steadyShot(page);
     const before = shots.before(target.key);
     const changed = await changedShare(ctx, before?.jpeg ?? null, jpeg);
     const finalUrl = page.url();

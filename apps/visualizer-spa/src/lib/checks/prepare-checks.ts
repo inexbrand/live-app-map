@@ -39,9 +39,9 @@ function documentOf(source: CheckSource): AppMapDocument {
   return expandStateNodes(mergeProjectStates(doc, states.kind === 'ok' ? states.states : null), true);
 }
 
-/** Вход под ролями приложений карты; сбои — в заметки отчёта. */
+/** Вход под ролями приложений карты — всегда новый: на отозванной сессии все экраны роли были бы «нет доступа». Сбои — в заметки отчёта. */
 async function login(store: SessionStore, doc: AppMapDocument): Promise<string[]> {
-  const report = await syncDevAuth(store, mapOrigins(doc.nodes), gatewayDevAuthClient());
+  const report = await syncDevAuth(store, mapOrigins(doc.nodes), gatewayDevAuthClient(), { force: true });
   return [
     ...report.sources.filter((s) => s.state === 'error').map((s) => `${s.origin}: роли входа не получены — ${s.error ?? 'нет ответа'}`),
     ...report.profiles.filter((p) => p.state === 'error').map((p) => `Роль «${p.label}»: вход не выдан — ${p.error ?? 'нет ответа'}`),

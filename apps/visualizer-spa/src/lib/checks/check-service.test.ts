@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Server } from 'bun';
+import { decode } from 'jpeg-js';
 import type { CheckReport, CheckRule, CheckTarget } from '@live-app-map/checks';
 import { launchSnapshotBrowser } from '../gateway/snapshot-browser';
 import { CheckService } from './check-service';
@@ -22,6 +23,7 @@ const PAGES: Record<string, string> = {
   '/sloppy': html('<p id="x" style="color:#eee">Бледный текст</p><p id="x">Второй</p><button class="close"></button><img src="/missing.png" width="80" height="80">'),
   '/api': html('<p>Список</p><script>fetch("/data/500");fetch("/data/404");fetch("/data/401").then(function(){fetch("/data/401?again=1")})</script>'),
   '/wait': html('<div id="r"></div><script>fetch("/data/never").then(function(){document.getElementById("r").textContent="готово"})</script>'),
+  '/chart': html('<p>График</p><div id="c" style="height:0;background:#0a0"></div><script>var h=0;var t=setInterval(function(){h+=70;document.getElementById("c").style.height=h+"px";if(h>=700)clearInterval(t)},100)</script>'),
   '/modal': html('<button onclick="document.body.append(\'Открыто\')">Открыть</button>'),
 };
 
@@ -108,6 +110,13 @@ describe('проверка экранов в браузере', () => {
     expect(rulesOf(r, '/paint')).toEqual(['visual-change']);
     expect(service.store('paint').readShot(r.screens[0]?.previousShot ?? '')).not.toBeNull();
   }, 60_000);
+
+  test('график дорисовался после загрузки — на снимке готовый вид', async () => {
+    const r = await run('chart', [target('/chart')]);
+    const img = decode(service.store('chart').readShot(r.screens[0]?.shot ?? '') ?? new Uint8Array(), { useTArray: true });
+    const at = (650 * img.width + 500) * 4;
+    expect((img.data[at + 1] ?? 0) > 120 && (img.data[at] ?? 255) < 80).toBe(true);
+  }, 30_000);
 
   test('перепроверка одного экрана обновляет его и сохраняет остальные', async () => {
     const all = [target('/ok'), target('/blank')];

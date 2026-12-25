@@ -27,7 +27,7 @@ describe('ToolbarButton', () => {
   test('выбранная — заливка основным цветом, иначе контур; подпись сворачиваемая или всегда видна; дети после подписи', () => {
     const on = renderToStaticMarkup(<ToolbarButton icon={Layers} label="Вид" selected />);
     expect(on).toContain('bg-primary');
-    expect(on).toContain('<span class="max-[900px]:hidden">Вид</span>');
+    expect(on).toContain('<span class="max-[1279px]:hidden">Вид</span>');
     const plain = renderToStaticMarkup(
       <ToolbarButton icon={Layers} label="Источники" labelCollapses={false}>
         <kbd>K</kbd>
@@ -35,7 +35,7 @@ describe('ToolbarButton', () => {
     );
     expect(plain).toContain('border-border');
     expect(plain).not.toContain('bg-primary');
-    expect(plain).not.toContain('max-[900px]:hidden');
+    expect(plain).not.toContain('max-[1279px]:hidden');
     expect(plain.indexOf('Источники')).toBeLessThan(plain.indexOf('<kbd>K</kbd>'));
     expect(renderToStaticMarkup(<ToolbarButton icon={Layers} size="icon-sm" aria-label="x" />)).toContain('size-7');
   });

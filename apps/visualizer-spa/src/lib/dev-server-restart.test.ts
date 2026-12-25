@@ -8,6 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createLogger, createServer, type ViteDevServer } from 'vite';
+import { freePortPair } from './free-port.test-helpers';
 
 const spaRoot = path.resolve(import.meta.dir, '../..');
 
@@ -49,7 +50,7 @@ test('пять правок конфига подряд: сервер жив н�
   };
   const config = path.join(scratch, 'vite.config.mts');
   writeWrapper(config, 0);
-  const port = freePort();
+  const port = freePortPair();
   vite = await createServer({ configFile: config, root: spaRoot, customLogger: logger, server: { port } });
   await vite.listen();
   for (let i = 1; i <= 5; i++) {

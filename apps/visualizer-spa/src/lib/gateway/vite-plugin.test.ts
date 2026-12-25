@@ -61,12 +61,12 @@ async function answers(port: number): Promise<number> {
 }
 
 describe('lamGatewayPlugin', () => {
-  test('шлюз на следующем свободном порту, профили и снимки подключены; закрытие vite — шлюз закрыт', async () => {
+  test('шлюз на следующем свободном порту, профили, снимки и проверка подключены; закрытие vite — шлюз закрыт', async () => {
     const s = fakeServer();
     configure(lamGatewayPlugin(), s);
     const next = (busy.port ?? 0) + 1;
     expect(s.lines.some((l) => l.includes(`.localhost:${next}/`))).toBe(true);
-    expect(s.used).toHaveLength(2);
+    expect(s.used).toHaveLength(3);
     expect(await answers(next)).toBe(404);
     s.http.emit('close');
     await Bun.sleep(50);

@@ -28,7 +28,7 @@ export function ToolbarButton(props: ToolbarButtonProps) {
   return (
     <Button size={size} variant={selected ? 'default' : 'outline'} {...rest}>
       <Icon strokeWidth={1.75} />
-      {label === undefined ? null : <span className={labelCollapses ? 'max-[900px]:hidden' : undefined}>{label}</span>}
+      {label === undefined ? null : <span className={labelCollapses ? 'max-[1279px]:hidden' : undefined}>{label}</span>}
       {children}
     </Button>
   );

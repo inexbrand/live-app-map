@@ -41,3 +41,6 @@
 - [WebAssembly не ускорит загрузку](wasm-not-a-fix.md) — JS ~5 % потока, тяжесть в vite/браузере
 - [Живая проверка UI скриптом](live-ui-check-playwright-core.md) — playwright-core из .bun, кнопка korbor, вид кнопкой в шапке
 - [Постоянный браузер трансляции](stream-browser-persistent.md) — Helium вне vite на :9341, вкладки по targetId, sync([]) в тестах, browser:stop
+- [Проверка экранов](screen-checks.md) — check и вид «Проверка», ложные ошибки, отзыв сессии korbor
+- [uBlock в headless Helium](helium-ublock-headless.md) — перезагружает вкладки, закрывать background_page по CDP
+- [start против dev](visualizer-start-vs-dev.md) — собранный интерфейс для работы, доступ только с этой машины

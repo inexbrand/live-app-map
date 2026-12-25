@@ -9,6 +9,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createServer, type ViteDevServer } from 'vite';
+import { freePortPair } from './free-port.test-helpers';
 
 const spaRoot = path.resolve(import.meta.dir, '../..');
 const WAIT_MS = 8000;
@@ -42,8 +43,8 @@ afterEach(async () => {
 });
 
 test('занятый порт: dev-сервер сразу падает с понятной ошибкой, соседний порт не занимает', async () => {
-  holder = Bun.serve({ port: 0, hostname: '0.0.0.0', fetch: () => new Response('занят') });
-  const port = holder.port ?? 0;
+  const port = freePortPair();
+  holder = Bun.serve({ port, hostname: '0.0.0.0', fetch: () => new Response('занят') });
   vite = await createServer({ configFile: path.join(spaRoot, 'vite.config.ts'), root: spaRoot, logLevel: 'silent', server: { port } });
   const outcome = await Promise.race([
     vite.listen().then(

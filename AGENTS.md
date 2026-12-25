@@ -18,7 +18,9 @@ Canon: `docs/live-app-map-enterprise-tdd.md` (product), `docs/live-app-map-desig
 bun install
 bun test packages apps/visualizer-spa
 bun run scan -- --project ../korbor
+bun run start -- --project ../korbor   # собранный интерфейс; dev — когда правишь сам визуализатор
 bun run dev -- --project ../korbor
+bun run check -- --project ../korbor   # все экраны под всеми ролями, отчёт в .lam-checks
 bun run browser:stop   # погасить постоянный браузер трансляции (живёт после остановки dev)
 ```
 

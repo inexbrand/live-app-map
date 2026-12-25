@@ -143,10 +143,17 @@ function staleRenewal(profile: SessionProfile, origin: string): KorborRenewal | 
   return isDogfoodValueStale(renewal.kind, value, Date.now()) ? renewal : undefined;
 }
 
+/** Не чаще этого вход выдаётся заново из-за 401: приложение может отвечать 401 и при годной сессии, мс. */
+const REISSUE_PAUSE_MS = 60_000;
+
 /** Хранилище профилей в файле. */
 export class SessionStore {
   private profiles = new Map<string, SessionProfile>();
   private readonly renewing = new Map<string, Promise<string | null>>();
+  /** `профиль|origin`, где приложение ответило 401: сессию могли отозвать до срока. */
+  private readonly unauthorized = new Set<string>();
+  /** Когда вход `профиль|origin` выдан заново, мс. */
+  private readonly reissuedAt = new Map<string, number>();
   private readonly file: string;
 
   /**
@@ -210,6 +217,21 @@ export class SessionStore {
   }
 
   /**
+   * Приложение ответило 401: следующая загрузка страницы проверит вход заново.
+   *
+   * @param id - профиль
+   * @param origin - origin приложения
+   */
+  noteUnauthorized(id: string, origin: string): void {
+    this.unauthorized.add(`${id}|${origin}`);
+  }
+
+  /** Вход пора выдать заново: был 401, и последняя выдача была давно. */
+  private isRefused(key: string, now: number): boolean {
+    return this.unauthorized.delete(key) && now - (this.reissuedAt.get(key) ?? 0) > REISSUE_PAUSE_MS;
+  }
+
+  /**
    * Обновляет dev-вход профиля для origin, если он устарел. Параллельные
    * загрузки iframe ждут одно обновление.
    *
@@ -232,10 +254,13 @@ export class SessionStore {
     const link = this.profiles.get(id)?.devAuth?.[origin];
     if (link !== undefined) {
       const now = Date.now();
+      const key = `${id}|${origin}`;
       // Срок сессии роли и срок её кук разные: кука доступа истекает раньше
-      return isDevAuthExpired(link.expiresAt, now, DEV_AUTH_MARGIN_MS) || hasExpiredCookie(this.profiles.get(id)?.cookies[origin] ?? [], now)
-        ? reissueDevAuth(this, id, link, gatewayDevAuthClient()).catch((err: unknown) => (err instanceof Error ? err.message : String(err)))
-        : null;
+      if (!this.isRefused(key, now) && !isDevAuthExpired(link.expiresAt, now, DEV_AUTH_MARGIN_MS) && !hasExpiredCookie(this.profiles.get(id)?.cookies[origin] ?? [], now)) {
+        return null;
+      }
+      this.reissuedAt.set(key, now);
+      return reissueDevAuth(this, id, link, gatewayDevAuthClient()).catch((err: unknown) => (err instanceof Error ? err.message : String(err)));
     }
     const profile = this.profiles.get(id);
     const renewal = profile === undefined ? undefined : staleRenewal(profile, origin);

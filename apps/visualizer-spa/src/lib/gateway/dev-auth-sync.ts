@@ -128,11 +128,19 @@ async function discover(origins: readonly string[], client: DevAuthClientOptions
   return { sources, found: [...found.values()] };
 }
 
+/** Как синхронизировать входы. */
+export type DevAuthSyncOptions = {
+  /** Текущее время, мс. */
+  readonly now?: number;
+  /** Выдать вход заново, даже если прежний годен по сроку: приложение могло отозвать сессию раньше. */
+  readonly force?: boolean;
+};
+
 /** Вход одной роли: прежний годен — не трогаем (лишняя сессия в базе приложения). */
-async function syncRole(store: SessionStore, f: FoundRole, client: DevAuthClientOptions, now: number): Promise<DevAuthProfileReport> {
+async function syncRole(store: SessionStore, f: FoundRole, client: DevAuthClientOptions, options: DevAuthSyncOptions): Promise<DevAuthProfileReport> {
   const base = { id: f.role.id, label: f.role.label, origin: f.role.origin };
   const prev = store.get(f.role.id)?.devAuth?.[f.role.origin];
-  if (prev !== undefined && !isDevAuthExpired(prev.expiresAt, now, DEV_AUTH_MARGIN_MS)) {
+  if (options.force !== true && prev !== undefined && !isDevAuthExpired(prev.expiresAt, options.now ?? Date.now(), DEV_AUTH_MARGIN_MS)) {
     return { ...base, state: 'fresh' };
   }
   const r = await issueDevAuthSession(f.source, f.role.id, client);
@@ -149,10 +157,10 @@ async function syncRole(store: SessionStore, f: FoundRole, client: DevAuthClient
  * @param store - профили
  * @param origins - origin экранов карты
  * @param client - как ходить в приложения
- * @param now - текущее время, мс
+ * @param options - время и принудительная выдача
  */
-export async function syncDevAuth(store: SessionStore, origins: readonly string[], client: DevAuthClientOptions, now: number = Date.now()): Promise<DevAuthSyncReport> {
+export async function syncDevAuth(store: SessionStore, origins: readonly string[], client: DevAuthClientOptions, options: DevAuthSyncOptions = {}): Promise<DevAuthSyncReport> {
   const { sources, found } = await discover(origins, client);
-  const profiles = await Promise.all(found.map((f) => syncRole(store, f, client, now)));
+  const profiles = await Promise.all(found.map((f) => syncRole(store, f, client, options)));
   return { sources, profiles };
 }

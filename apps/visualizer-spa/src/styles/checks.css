@@ -28,7 +28,7 @@
 .chk-view__severity--error, .chk-badge { color: var(--chk-error); }
 .chk-view__severity--warning { color: var(--attention); }
 .chk-badge { border-color: color-mix(in srgb, var(--chk-error) 45%, transparent); cursor: pointer; }
-.chk-view__detail { padding: 20px 24px 48px; overflow: auto; display: grid; align-content: start; justify-items: start; gap: 8px; }
+.chk-view__detail { min-width: 0; padding: 20px 24px 48px; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 8px; }
 .chk-view__detail h3 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; }
 .chk-view__message { margin: 0; max-width: 80ch; font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
 .chk-view__facts { margin: 0; padding-left: 18px; list-style: disc; max-width: 80ch; color: var(--muted-foreground); font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }

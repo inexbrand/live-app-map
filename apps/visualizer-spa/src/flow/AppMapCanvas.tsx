@@ -10,7 +10,7 @@ import {
   type Node,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { useMemo, useRef, type RefObject } from 'react';
+import { useMemo, useRef, useState, type RefObject } from 'react';
 import type { AppMapDocument, AppMapNode } from '@live-app-map/schema';
 import type { CanvasSizing } from './canvas-layout';
 import { filterCanvasGraph } from './canvas-graph';
@@ -223,6 +223,8 @@ function FlowCanvas({ doc, graph }: { readonly doc: AppMapDocument; readonly gra
   const selectPage = useAppStore((s) => s.selectPage);
   const selectedPageId = useAppStore((s) => s.selectedPageId);
   const hostRef = useRef<HTMLDivElement>(null);
+  // Фокус выбранного экрана — после стартового кадра: иначе кадр перебивал камеру при переходе из другого вида
+  const [framed, setFramed] = useState(false);
   const zoom = useMemo(() => zoomHandlers(hostRef), []);
   const { nodes, edges, packed, boxes } = graph;
   const miniSize = useMemo(
@@ -244,6 +246,7 @@ function FlowCanvas({ doc, graph }: { readonly doc: AppMapDocument; readonly gra
           const start = startViewport(packed, boxes, canvas, START_ZOOM);
           applyZoomStyle(el, start.zoom);
           void instance.setViewport(start);
+          setFramed(true);
         }}
         {...zoom}
         onlyRenderVisibleElements
@@ -257,7 +260,7 @@ function FlowCanvas({ doc, graph }: { readonly doc: AppMapDocument; readonly gra
           }
         }}
       >
-        <RevealSelected />
+        {framed ? <RevealSelected /> : null}
         {/* Точки в мировых координатах сцены: pan/zoom двигает их вместе с нодами */}
         <Background
           id="lam-scene-dots"
