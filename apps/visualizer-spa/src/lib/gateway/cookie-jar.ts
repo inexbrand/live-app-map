@@ -10,6 +10,8 @@ export type StoredCookie = {
   readonly path: string;
   /** Срок в мс epoch; нет — сессионная. */
   readonly expiresAt?: number;
+  /** Скрипт страницы её не меняет: значение банки всегда не старее браузерного. */
+  readonly httpOnly?: true;
 };
 
 /**
@@ -25,7 +27,7 @@ export function parseSetCookie(header: string, now: number): StoredCookie | null
   if (pair === undefined || eq <= 0) {
     return null;
   }
-  const a: CookieAttrs = { path: '/', expiresAt: undefined };
+  const a: CookieAttrs = { path: '/', expiresAt: undefined, httpOnly: false };
   for (const raw of attrs) {
     applyCookieAttr(a, raw, now);
   }
@@ -34,12 +36,13 @@ export function parseSetCookie(header: string, now: number): StoredCookie | null
     value: pair.slice(eq + 1).trim(),
     path: a.path,
     ...(a.expiresAt === undefined ? {} : { expiresAt: a.expiresAt }),
+    ...(a.httpOnly ? { httpOnly: true } : {}),
   };
 }
 
-type CookieAttrs = { path: string; expiresAt: number | undefined };
+type CookieAttrs = { path: string; expiresAt: number | undefined; httpOnly: boolean };
 
-/** Path, Max-Age (главнее Expires) и Expires; прочие атрибуты не нужны. */
+/** Path, Max-Age (главнее Expires), Expires и HttpOnly; прочие атрибуты не нужны. */
 function applyCookieAttr(a: CookieAttrs, raw: string, now: number): void {
   const [k = '', ...rest] = raw.trim().split('=');
   const v = rest.join('=');
@@ -50,6 +53,8 @@ function applyCookieAttr(a: CookieAttrs, raw: string, now: number): void {
     a.expiresAt = now + Number(v) * 1000;
   } else if (key === 'expires' && a.expiresAt === undefined && !Number.isNaN(Date.parse(v))) {
     a.expiresAt = Date.parse(v);
+  } else if (key === 'httponly') {
+    a.httpOnly = true;
   }
 }
 
@@ -90,6 +95,7 @@ export function hasExpiredCookie(jar: readonly StoredCookie[], now: number): boo
 
 /**
  * Заголовок Cookie для приложения: куки браузера плюс недостающие из банки.
+ * HttpOnly — из банки: после перевыдачи входа в браузере остаётся отозванная кука.
  *
  * @param browserHeader - Cookie от браузера (может быть пустым)
  * @param jar - банка профиля
@@ -98,13 +104,16 @@ export function hasExpiredCookie(jar: readonly StoredCookie[], now: number): boo
  * @returns значение заголовка или пустая строка
  */
 export function cookieHeaderFor(browserHeader: string, jar: readonly StoredCookie[], requestPath: string, now: number): string {
+  const live = jar.filter((c) => requestPath.startsWith(c.path) && (c.expiresAt === undefined || c.expiresAt > now));
+  const owned = new Set(live.filter((c) => c.httpOnly).map((c) => c.name));
+  const nameOf = (pair: string): string => pair.slice(0, pair.indexOf('='));
   const pairs = browserHeader
     .split(';')
     .map((s) => s.trim())
-    .filter((s) => s.includes('='));
-  const names = new Set(pairs.map((p) => p.slice(0, p.indexOf('='))));
-  for (const c of jar) {
-    if (!names.has(c.name) && requestPath.startsWith(c.path) && (c.expiresAt === undefined || c.expiresAt > now)) {
+    .filter((s) => s.includes('=') && !owned.has(nameOf(s)));
+  const names = new Set(pairs.map(nameOf));
+  for (const c of live) {
+    if (!names.has(c.name)) {
       pairs.push(`${c.name}=${c.value}`);
       names.add(c.name);
     }

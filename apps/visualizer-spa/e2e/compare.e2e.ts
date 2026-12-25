@@ -58,6 +58,8 @@ test.describe('сравнение карт', () => {
     await expect(page.getByTestId('compare-loading').filter({ hasText: 'Стало' })).toContainText('сканирую проект');
     await expect(page.getByTestId('compare-total')).toContainText('Изменений', { timeout: 150_000 });
     const routes = page.getByTestId('compare-routes').getByTestId('compare-item');
+    // Код проекта мог уйти вперёд карты: роут бывает ниже первых строк списка
+    await page.getByTestId('compare-routes').getByRole('button', { name: /^Показать ещё/ }).click({ timeout: 2_000 }).catch(() => undefined);
     await expect(routes.filter({ hasText: `${route.method} ${route.path}` }).first()).toBeVisible();
     await shot(page, 'compare-file-vs-scan.png');
   });

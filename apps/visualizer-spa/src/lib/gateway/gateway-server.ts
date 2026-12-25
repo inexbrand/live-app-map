@@ -26,6 +26,10 @@ const DROPPED_RESPONSE: ReadonlySet<string> = new Set([
 /** Заголовки запроса, которые не идут в приложение как есть. */
 const DROPPED_REQUEST: ReadonlySet<string> = new Set(['host', 'cookie', 'accept-encoding', 'connection', 'upgrade', 'origin', 'referer']);
 
+/** Условия кеша: у страницы со вшитым входом «не изменилось» от приложения означает старый вход. */
+const PAGE_CACHE_REQUEST: readonly string[] = ['if-none-match', 'if-modified-since'];
+const PAGE_CACHE_RESPONSE: readonly string[] = ['etag', 'last-modified'];
+
 /** Состояние моста WebSocket. */
 type WsData = { readonly url: string; readonly headers: Record<string, string>; readonly protocols: string[]; upstream?: WebSocket; queue: Array<string | ArrayBuffer | Uint8Array> };
 
@@ -49,6 +53,9 @@ function upstreamHeaders(req: Request, target: GatewayTarget, store: SessionStor
       out[k] = v;
     }
   });
+  if ((req.headers.get('accept') ?? '').includes('text/html')) {
+    PAGE_CACHE_REQUEST.forEach((k) => delete out[k]);
+  }
   out['host'] = `${target.hostname}:${target.port}`;
   out['accept-encoding'] = 'identity';
   const origin = req.headers.get('origin');
@@ -123,6 +130,8 @@ async function htmlWithSession(res: Response, headers: Headers, target: GatewayT
   const profile = store.get(target.profile);
   const storage = profile?.storage[target.origin] ?? {};
   const hasSession = Object.keys(storage).length > 0 || (profile?.cookies[target.origin] ?? []).length > 0;
+  PAGE_CACHE_RESPONSE.forEach((k) => headers.delete(k));
+  headers.set('cache-control', 'no-store');
   const html = injectIntoHtml(await res.text(), injectScript(storage, target.profile, hasSession));
   return new Response(html, { status: res.status, headers });
 }

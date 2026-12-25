@@ -19,8 +19,8 @@ import { checkTargets } from './check-targets';
 /** Шлюз, через который открываются экраны. */
 export type CheckGateway = { readonly port: number; readonly store: SessionStore; readonly bearer: BearerSource };
 
-/** Карта и состояния проекта как есть. */
-export type CheckSource = { readonly map: unknown; readonly states: unknown };
+/** Карта и состояния проекта как есть; notes — что не так с самой картой. */
+export type CheckSource = { readonly map: unknown; readonly states: unknown; readonly notes?: readonly string[] };
 
 /** Готовый список экранов и что не удалось при подготовке. */
 export type PreparedChecks = { readonly targets: readonly CheckTarget[]; readonly notes: readonly string[] };
@@ -73,7 +73,7 @@ async function samplesFor(gateway: CheckGateway, doc: AppMapDocument): Promise<M
  */
 export async function prepareChecks(gateway: CheckGateway, source: CheckSource): Promise<PreparedChecks> {
   const doc = documentOf(source);
-  const notes = await login(gateway.store, doc);
+  const notes = [...(source.notes ?? []), ...(await login(gateway.store, doc))];
   const samples = await samplesFor(gateway, doc);
   return { targets: checkTargets(doc, { port: gateway.port, profiles: gateway.store.list().map(summarize), samples }), notes };
 }

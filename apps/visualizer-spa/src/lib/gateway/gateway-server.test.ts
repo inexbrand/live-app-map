@@ -29,6 +29,12 @@ beforeAll(() => {
           headers: { location: `http://localhost:${app.port}/home`, 'set-cookie': 'sid=abc; Path=/; HttpOnly; Secure; SameSite=None' },
         });
       }
+      if (url.pathname === '/cached' || url.pathname === '/app.js') {
+        const etag = 'W/"1"';
+        const type = url.pathname === '/cached' ? 'text/html' : 'text/javascript';
+        const headers = { etag, 'last-modified': 'Fri, 25 Dec 2026 10:00:00 GMT', 'cache-control': 'no-cache', 'content-type': type };
+        return req.headers.get('if-none-match') === etag ? new Response(null, { status: 304, headers }) : new Response('<head></head>', { headers });
+      }
       if (url.pathname === '/api/me') {
         return Response.json({ ok: true });
       }
@@ -75,6 +81,15 @@ describe('шлюз', () => {
     // «</script>» внутри значения не закрывает тег раньше времени.
     expect(res.body).toContain('user=1<\\/script>');
     expect(res.body).toContain('"recruiter"');
+  });
+
+  test('страница со входом внутри не берётся из кеша браузера, скрипты приложения — берутся', async () => {
+    const page = await get('recruiter', '/cached', { accept: 'text/html,*/*;q=0.8', 'if-none-match': 'W/"1"' });
+    expect(page.status).toBe(200);
+    expect(page.body).toContain('data-lam-gateway');
+    expect([page.headers['etag'], page.headers['last-modified'], page.headers['cache-control']]).toEqual([undefined, undefined, 'no-store']);
+    const script = await get('recruiter', '/app.js', { accept: '*/*', 'if-none-match': 'W/"1"' });
+    expect([script.status, script.headers['etag']]).toEqual([304, 'W/"1"']);
   });
 
   test('вход: кука ответа — в банку профиля (файл 600) и в браузер без Secure; Location — на шлюз', async () => {

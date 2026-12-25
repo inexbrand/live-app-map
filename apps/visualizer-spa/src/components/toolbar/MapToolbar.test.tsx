@@ -58,13 +58,14 @@ describe('шапка без карты', () => {
     expect(within(select).getByText('Каталог…')).toBeTruthy();
   });
 
-  test('выбор карты в селекте: загрузка, источник, toast, вход dogfood', async () => {
+  test('выбор карты в селекте: загрузка, источник, toast; сессию приложения вкладка не заводит', async () => {
     const { ui } = toolbar();
     await pickOption(ui.getByTestId('map-select'), 'Korbor miniapp · 40 экр.');
     await waitFor(() => expect(useAppStore.getState().toast).toBe('Загружено: Korbor miniapp · https://vite.localhost:5175'));
     expect(useAppStore.getState().document?.nodes.length).toBeGreaterThan(0);
     expect(useAppStore.getState().useTlsProxy).toBe(true);
-    expect(useAppStore.getState().dogfoodAdminAccessToken).toBe('T');
+    // Входы даёт шлюз: сессия на каждое открытие карты вытесняла рабочую (у приложения предел сессий)
+    expect(net.calls.filter((c) => c.url.includes('/dev/dogfood/'))).toEqual([]);
     expect(useMapSourceStore.getState().source).toEqual({ kind: 'catalog', id: MINIAPP.id, label: MINIAPP.label, path: MINIAPP.path });
     expect(ui.getByRole('group', { name: 'Вид' })).toBeTruthy();
   });

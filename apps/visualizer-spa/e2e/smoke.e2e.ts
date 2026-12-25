@@ -1,12 +1,13 @@
 /**
  * Smoke e2e: chrome без «Карта приложения»/«Живой», селект карт, load → nodes.
- * Экран показывает вьюпорт раскладки карты (390×844).
+ * Экран показывает размер окна из карты проекта.
  *
  * Холст рисует только видимые ноды (onlyRenderVisibleElements), поэтому число
  * экранов карты считаем по мини-карте — она рисует все.
  */
+import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { pickOption, PROJECT_MAP_ID } from './helpers';
+import { pickOption, projectMapFile, PROJECT_MAP_ID } from './helpers';
 import { minimapPages } from './minimap-pages';
 
 /**
@@ -66,18 +67,23 @@ test.describe('visualizer smoke', () => {
 
     await expect(page.locator('.empty-state')).toHaveCount(0);
 
-    // Первый экран (не рамка группы): chrome показывает map layout default (390×844 fixed)
+    // Первый экран (не рамка группы): окно страницы — из карты проекта
     const firstNode = page.locator('.react-flow__node-page').first();
     await firstNode.click();
-    await expect(firstNode).toContainText(/390\s*[×x]\s*844/);
+    const map = JSON.parse(readFileSync(projectMapFile(), 'utf8')) as { pages: { id: string; viewport: { width: number; height: number } }[] };
+    const id = await firstNode.getAttribute('data-id');
+    const viewport = map.pages.find((p) => p.id === id)?.viewport ?? { width: 0, height: 0 };
+    const width = String(viewport.width);
+    const height = String(viewport.height);
+    await expect(firstNode).toContainText(`${width}×${height}`);
 
-    // Холст экрана в пикселях окна страницы из layout карты (390×844); без живого слота — снимок или подсказка
+    // Холст экрана в пикселях окна страницы; без живого слота — снимок или подсказка
     const screen = firstNode.locator('canvas[data-lam-screen]').first();
     if ((await screen.count()) > 0) {
-      await expect(screen).toHaveAttribute('width', '390');
-      await expect(screen).toHaveAttribute('height', '844');
+      await expect(screen).toHaveAttribute('width', width);
+      await expect(screen).toHaveAttribute('height', height);
     } else {
-      await expect(firstNode).toContainText('390');
+      await expect(firstNode).toContainText(width);
     }
     await expect(page.locator('iframe')).toHaveCount(0);
 

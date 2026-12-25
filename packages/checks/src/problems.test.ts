@@ -27,6 +27,15 @@ describe('problemsOf', () => {
     expect(p?.detail[0]).toContain('Согласие');
   });
 
+  test('перенаправление на открытый экран — заметка; если роль везде попадает на один экран (слетел вход) — ошибка', () => {
+    const at = (id: string, to: string) => screen(id, { fingerprint: `fp-${to}`, excerpt: `Текст ${to}`, finalUrl: `http://localhost:1/${to}` });
+    const moved = ['a', 'b', 'c'].map((id) => at(id, 'feed'));
+    const home = [...moved, at('feed', 'feed'), at('chats', 'chats')];
+    expect(problemsOf(report(home), NONE).map((p) => [p.rule, p.severity, p.screens.length])).toEqual([['redirected', 'notice', 3]]);
+    const lost = [...moved, at('feed', 'feed')];
+    expect(problemsOf(report(lost), NONE).map((p) => [p.rule, p.screens.length])).toEqual([['same-screen', 4]]);
+  });
+
   test('экран открыт другой роли — это закрытый доступ, а не ошибка; закрыт всем — ошибка', () => {
     const denied = finding('not-authorized', 'GET /api/x — 403');
     const by = (id: string, profile: string, over = {}) => screen(id, { ...over, target: { profile } });

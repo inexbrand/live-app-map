@@ -12,7 +12,8 @@ import {
   intersects,
   isClickable,
   mcpResult,
-  scrollTopOf,
+  hiddenHeight,
+  scrolledTop,
   firstClickable,
   firstNodeInView,
   freeBand,
@@ -235,14 +236,17 @@ describe('границы', () => {
     expect(inside({ x: 9, y: 10, w: 10, h: 10 }, outer, 0)).toBe(false);
   });
 
-  test('scrollTopOf: прокрутка 0 и 5, нет элемента — -1; blurActive снимает фокус', () => {
+  test('scrolledTop и hiddenHeight: самая прокрученная и самая длинная область; blurActive снимает фокус', () => {
     const box = document.createElement('div');
     box.className = 'scroller';
     document.body.append(box);
-    expect(scrollTopOf('.scroller')).toBe(0);
+    expect(scrolledTop()).toBe(0);
     box.scrollTop = 5;
-    expect(scrollTopOf('.scroller')).toBe(5);
-    expect(scrollTopOf('.none')).toBe(-1);
+    expect(scrolledTop()).toBe(5);
+    expect(hiddenHeight()).toBe(0);
+    box.style.overflowY = 'auto';
+    Object.defineProperties(box, { clientHeight: { value: 300 }, scrollHeight: { value: 900 } });
+    expect(hiddenHeight()).toBe(600);
     const input = document.createElement('input');
     document.body.append(input);
     input.focus();

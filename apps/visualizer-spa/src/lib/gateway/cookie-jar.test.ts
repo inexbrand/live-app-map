@@ -28,6 +28,12 @@ describe('cookie-jar', () => {
     expect(cookieHeaderFor('', jar, '/feed', NOW)).toBe('sid=jar');
   });
 
+  test('вход выдан заново: HttpOnly из банки главнее старой куки браузера, остальные куки решает страница', () => {
+    const jar = mergeSetCookies([], ['refresh=new; Path=/; HttpOnly', 'theme=light; Path=/'], NOW);
+    expect(cookieHeaderFor('refresh=old; theme=dark', jar, '/api', NOW)).toBe('theme=dark; refresh=new');
+    expect(cookieHeaderFor('refresh=old', mergeSetCookies([], ['refresh=new; Path=/admin; HttpOnly'], NOW), '/api', NOW)).toBe('refresh=old');
+  });
+
   test('для браузера: без Domain и Secure, SameSite=Lax', () => {
     expect(rewriteSetCookieForBrowser('sid=1; Domain=localhost; Path=/; Secure; HttpOnly; SameSite=None')).toBe(
       'sid=1; Path=/; HttpOnly; SameSite=Lax',

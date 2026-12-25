@@ -94,8 +94,13 @@ function focusNode(flow: Flow, id: string): void {
   void flow.setCenter(cam.x, cam.y, { zoom: cam.zoom, duration: 320 });
 }
 
-/** Ставит выбранную ноду в фокус (компонент внутри ReactFlow). */
-export function RevealSelected() {
+/**
+ * Ставит выбранную ноду в фокус (компонент внутри ReactFlow).
+ *
+ * @param props.at - место выбранной ноды в раскладке: сдвинулась (позже карты пришли
+ *   состояния экранов) — камера едет за ней
+ */
+export function RevealSelected({ at }: { readonly at: string }) {
   const selectedPageId = useAppStore((s) => s.selectedPageId);
   const isPage = useAppStore((s) => (s.selectedPageId === null ? false : s.index?.nodesById.get(s.selectedPageId)?.kind === 'page'));
   const flow = useReactFlow();
@@ -108,6 +113,6 @@ export function RevealSelected() {
       raf = requestAnimationFrame(() => (isPage ? focusNode(flow, selectedPageId) : revealNode(flow, selectedPageId)));
     });
     return () => cancelAnimationFrame(raf);
-  }, [selectedPageId, isPage, flow]);
+  }, [selectedPageId, isPage, flow, at]);
   return null;
 }

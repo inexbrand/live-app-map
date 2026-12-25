@@ -11,6 +11,7 @@ import { isDogfoodValueStale, KORBOR_DOGFOOD_STORAGE, mintKorbor, type KorborRen
 import { isValidProfileId } from './gateway-host';
 import { DEV_AUTH_MARGIN_MS, gatewayDevAuthClient, reissueDevAuth, type DevAuthLink } from './dev-auth-sync';
 import { isDevAuthExpired } from '@live-app-map/dev-auth';
+import { checkProfileInput, mergeOrigin, type ProfileInput } from './profile-input';
 
 /** Переменная окружения с папкой профилей. */
 export const LAM_SESSIONS_ENV = 'LAM_SESSIONS_DIR';
@@ -76,55 +77,6 @@ export function summarize(p: SessionProfile): ProfileSummary {
     })),
     updatedAt: p.updatedAt,
   };
-}
-
-/** Что записать в профиль: подпись, роль и данные одного origin. */
-export type ProfileInput = {
-  readonly id: string;
-  readonly label: string;
-  readonly role?: string;
-  readonly origin?: string;
-  readonly cookies?: readonly StoredCookie[];
-  readonly storage?: Readonly<Record<string, string>>;
-  readonly renewal?: KorborRenewal;
-  readonly devAuth?: DevAuthLink;
-};
-
-function checkProfileInput(input: ProfileInput): void {
-  if (!isValidProfileId(input.id)) {
-    throw new Error('id профиля: строчные латинские буквы, цифры и дефис, например recruiter');
-  }
-  if (input.label.trim() === '') {
-    throw new Error('label профиля обязателен: например «Рекрутер»');
-  }
-}
-
-/** Куки, storage и продление прежнего профиля с данными нового origin поверх. */
-function mergeOrigin(prev: SessionProfile | undefined, input: ProfileInput): Pick<SessionProfile, 'cookies' | 'storage'> & { renewals: Record<string, KorborRenewal>; devAuth: Record<string, DevAuthLink> } {
-  const cookies = { ...(prev?.cookies ?? {}) };
-  const storage = { ...(prev?.storage ?? {}) };
-  const renewals = { ...(prev?.renewals ?? {}) };
-  const devAuth = { ...(prev?.devAuth ?? {}) };
-  if (input.origin !== undefined) {
-    putOrigin(input, input.origin, { cookies, storage, renewals });
-    if (input.devAuth !== undefined) {
-      devAuth[input.origin] = input.devAuth;
-    }
-  }
-  return { cookies, storage, renewals, devAuth };
-}
-
-/** Данные одного origin поверх прежних: продление и куки заменяются, storage дополняется. */
-function putOrigin(input: ProfileInput, origin: string, into: { cookies: Record<string, readonly StoredCookie[]>; storage: Record<string, Readonly<Record<string, string>>>; renewals: Record<string, KorborRenewal> }): void {
-  if (input.renewal !== undefined) {
-    into.renewals[origin] = input.renewal;
-  }
-  if (input.cookies !== undefined) {
-    into.cookies[origin] = input.cookies;
-  }
-  if (input.storage !== undefined) {
-    into.storage[origin] = { ...into.storage[origin], ...input.storage };
-  }
 }
 
 /** Профили файла: только с допустимым id. */
@@ -195,6 +147,9 @@ export class SessionStore {
       updatedAt: new Date().toISOString(),
     };
     this.profiles.set(next.id, next);
+    if (input.devAuth !== undefined && input.origin !== undefined) {
+      this.unauthorized.delete(`${next.id}|${input.origin}`);
+    }
     this.save();
     return next;
   }
@@ -276,7 +231,6 @@ export class SessionStore {
     return null;
   }
 
-
   /** Удаляет профиль. */
   remove(id: string): boolean {
     const had = this.profiles.delete(id);
@@ -292,9 +246,10 @@ export class SessionStore {
     }
     for (const p of profilesOf(JSON.parse(readFileSync(this.file, 'utf8')))) {
       this.profiles.set(p.id, p);
+      // Пока шлюз не работал, приложение могло отозвать вход: первая загрузка страницы выдаст новый
+      Object.keys(p.devAuth ?? {}).forEach((origin) => this.noteUnauthorized(p.id, origin));
     }
   }
-
 
   private save(): void {
     mkdirSync(this.dir, { recursive: true, mode: 0o700 });

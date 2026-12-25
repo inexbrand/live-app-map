@@ -169,6 +169,11 @@
 }
 .focus-bar__neighbor { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
 .focus-bar__open { color: var(--attention); }
+/* На узком окне плашка не должна доставать до мини-карты: клавиши видны в подсказках */
+@media (max-width: 1279px) {
+  .focus-bar [data-slot='kbd'] { display: none; }
+  .focus-bar__neighbor { max-width: 64px; }
+}
 
 /* Фокус экрана: связи между экранами не тянутся через выбранный */
 .flow-host--focus .react-flow__edges { display: none; }

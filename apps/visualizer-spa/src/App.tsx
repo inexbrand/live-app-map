@@ -25,7 +25,6 @@ import { useHotkeys } from './lib/use-hotkeys';
 import { CommandPalette } from './components/CommandPalette';
 import { ShortcutsHelp } from './components/ShortcutsHelp';
 import { fetchJsonFile } from './lib/load-error';
-import { ensureDogfoodSessions } from './lib/ensure-dogfood-sessions';
 import { importMapFile } from './lib/import-map';
 import { loadMapPresetIntoStore } from './lib/load-map-preset';
 import {
@@ -73,19 +72,7 @@ function useMapCatalog(): { readonly catalog: readonly MapCatalogEntry[]; readon
   return { catalog, error, loading };
 }
 
-/** Dogfood-сессии после загрузки карты (роль, токены). */
-async function runDogfoodAfterMapLoad(): Promise<void> {
-  const s = useAppStore.getState();
-  await ensureDogfoodSessions({
-    dogfoodAdminAccessToken: s.dogfoodAdminAccessToken,
-    dogfoodMiniappInitData: s.dogfoodMiniappInitData,
-    setDogfoodAdminAccessToken: s.setDogfoodAdminAccessToken,
-    setDogfoodMiniappInitData: s.setDogfoodMiniappInitData,
-    onToast: s.setToast,
-  });
-}
-
-/** Карта из каталога: загрузка, источник, dogfood, toast с адресом приложения. */
+/** Карта из каталога: загрузка, источник, toast с адресом приложения. */
 async function loadCatalogPreset(preset: MapCatalogEntry): Promise<void> {
   const app = useAppStore.getState();
   const res = await loadMapPresetIntoStore(preset, {
@@ -98,7 +85,6 @@ async function loadCatalogPreset(preset: MapCatalogEntry): Promise<void> {
     return;
   }
   useMapSourceStore.getState().setSource({ kind: 'catalog', id: preset.id, label: preset.label, path: preset.path });
-  await runDogfoodAfterMapLoad();
   const baseHint = preset.baseUrl.trim() !== '' ? ` · ${preset.baseUrl}` : '';
   useAppStore.getState().setToast(`${preset.label}${baseHint}`);
 }
@@ -113,7 +99,7 @@ function useLoadPreset(): { readonly loadingId: string | null; readonly load: (p
   return { loadingId, load };
 }
 
-/** Карта по ссылке: JSON по адресу, режим live, dogfood; отменённая (эффект снят) — не загружается. */
+/** Карта по ссылке: JSON по адресу, режим live; отменённая (эффект снят) — не загружается. */
 async function loadLinkedMap(map: string, onError: LoadError, cancelled: () => boolean): Promise<void> {
   const r = await fetchJsonFile('Карта', map);
   if (cancelled()) {
@@ -126,8 +112,6 @@ async function loadLinkedMap(map: string, onError: LoadError, cancelled: () => b
   const app = useAppStore.getState();
   app.loadUnknownJson(r.json);
   app.setMode('live');
-  // Deep-link / refresh: auto dogfood (раньше только через select карты)
-  await runDogfoodAfterMapLoad();
 }
 
 /**

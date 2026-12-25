@@ -31,6 +31,7 @@ export const CHECK_RULES = {
   'slow-request': { severity: 'warning', title: 'Медленный запрос' },
   flaky: { severity: 'notice', title: 'Ошибка не повторилась' },
   'role-no-access': { severity: 'notice', title: 'Экран закрыт для роли' },
+  redirected: { severity: 'notice', title: 'Экран перенаправляет на другой' },
   'no-real-id': { severity: 'notice', title: 'Экран открыт с выдуманным id' },
   'image-no-alt': { severity: 'notice', title: 'Картинка без описания' },
   'duplicate-id': { severity: 'notice', title: 'Повтор id на странице' },

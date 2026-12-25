@@ -14,7 +14,8 @@ import {
   type DevAuthSession,
 } from '@live-app-map/dev-auth';
 import { parseSetCookie } from './cookie-jar';
-import type { ProfileInput, SessionStore } from './session-store';
+import type { ProfileInput } from './profile-input';
+import type { SessionStore } from './session-store';
 
 /** Запас до срока сессии: выдаём заново заранее, мс. */
 export const DEV_AUTH_MARGIN_MS = 60_000;

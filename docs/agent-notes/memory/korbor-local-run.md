@@ -16,6 +16,7 @@ metadata:
 5. Пользователи автовхода с пройденным онбордингом: `bun run --filter @korbor/db seed:lam-users` с DATABASE_URL из `dev.local.env` (без него мини-апп под ролями — шаг регистрации на каждом экране).
    Демо-данные для экранов «с данными» (вакансии во всех статусах, отклики, кандидаты, сделки, чаты, звонок, кошелёк, уведомления, отзывы): после seed:lam-users — `bun run --filter @korbor/db seed:lam-demo` с тем же DATABASE_URL; повтор безопасен (стабильные id, ON CONFLICT DO NOTHING).
 6. `bun run dev --without=bot` — бот не запускаем: long-polling того же токена с другой машины даст конфликт.
+   Документы согласия: сида нет, без строк legal_documents каждый экран кабинета — «Документы сервиса». Вставить текущие версии (коды из SEED_LEGAL_DOCUMENT_CODES, на каждый язык) до seed:lam-users — он принимает их за пользователей. Сайту нужен NEXT_PUBLIC_SITE_URL=http://localhost:16001, иначе 500.
 Проверка: 16000/health, 16001/, 16002/, https://vite.localhost:5175/, 16003/ — все 200. Известные ошибки лога: site «не задан SITE_API_BASE_URL» (юр. документы), api «settings.invalid_rows_using_default OFD_PACKAGE_CODE».
 
 **Why:** каждый шаг выше стоил отдельной ошибки при подъёме.

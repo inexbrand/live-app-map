@@ -103,7 +103,8 @@ test.describe('API', () => {
     expect(marked).toBeLessThan(total / 2);
     // Заголовок группы — имя домена и число, без пути группы (он и так в каждой строке).
     for (const heading of await page.getByTestId('api-domain-group').locator('h3').allInnerTexts()) {
-      expect(heading).not.toContain('/');
+      // Домен корневых роутов сам называется «/» — путь это «/» с продолжением
+      expect(heading).not.toMatch(/\/\S/);
     }
     const auto = page.locator('[data-testid=api-row-doc][data-auto=true]').first();
     await expect(auto).toBeVisible();
@@ -136,7 +137,7 @@ test.describe('документация', () => {
 });
 
 test.describe('граф документации', () => {
-  test('по умолчанию без файлов кода — около 40 узлов, файлы — по фильтру', async ({ page }) => {
+  test('по умолчанию без файлов кода — малая часть узлов, файлы — по фильтру', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1000 });
     await page.goto(`/?map=${PROJECT_MAP}&view=docs`);
     await expect(page.getByTestId('docs-view')).toBeVisible({ timeout: 30_000 });
@@ -144,10 +145,12 @@ test.describe('граф документации', () => {
     await page.getByTestId('docs-mode-graph').click();
     const nodes = async (): Promise<number> => Number(((await page.getByTestId('graph-stats').textContent()) ?? '').match(/^(\d+) узлов/)?.[1] ?? NaN);
     await expect.poll(nodes).toBeGreaterThan(0);
-    expect(await nodes()).toBeLessThanOrEqual(80);
+    // Число узлов растёт вместе с документацией проекта — сравниваем с полным графом
+    const short = await nodes();
     await shot(page, 'after-docs-graph.png');
     await page.getByRole('button', { name: 'показать все' }).click();
     await expect.poll(nodes).toBeGreaterThan(200);
+    expect(short).toBeLessThan((await nodes()) / 2);
   });
 });
 

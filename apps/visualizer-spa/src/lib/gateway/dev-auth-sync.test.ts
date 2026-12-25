@@ -95,8 +95,17 @@ describe('syncDevAuth', () => {
     expect([report.profiles.find((p) => p.id === 'admin')?.state, issued]).toEqual(['issued', before + 1]);
   });
 
+  it('вход от прошлого запуска — выдаётся заново один раз: приложение могло отозвать его, пока шлюз не работал', async () => {
+    const store = new SessionStore(dir);
+    const before = issued;
+    await store.ensureFresh('admin', appOrigin);
+    await store.ensureFresh('admin', appOrigin);
+    expect(issued).toBe(before + 1);
+  });
+
   it('приложение отозвало сессию до срока (401) — при следующей загрузке вход новый; повторные 401 не выдают его каждый раз', async () => {
     const store = new SessionStore(dir);
+    await syncDevAuth(store, [appOrigin], client, { force: true });
     const before = issued;
     await store.ensureFresh('admin', appOrigin);
     expect(issued).toBe(before);

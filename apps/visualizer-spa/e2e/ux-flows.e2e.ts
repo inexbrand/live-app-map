@@ -111,9 +111,11 @@ test.describe('граф документации', () => {
     await expect(page).toHaveURL(/docs=graph/);
     const nodes = async (): Promise<number> => Number(await canvas.getAttribute('data-nodes'));
     await expect.poll(nodes).toBeGreaterThan(0);
-    expect(await nodes()).toBeLessThan(100);
+    // Документов в проекте прибавляется — сравниваем с полным графом, а не с числом
+    const short = await nodes();
     await page.getByRole('button', { name: 'показать все' }).click();
     await expect.poll(nodes).toBeGreaterThan(300);
+    expect(short).toBeLessThan((await nodes()) / 2);
     // Холст действительно нарисован.
     await expect
       .poll(async () =>

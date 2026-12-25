@@ -39,7 +39,7 @@ export function MapToolbar(props: MapToolbarProps) {
   const closeSheet = (): void => setSheet(null);
   const toggleSheet = (id: Exclude<SheetId, null>): void => setSheet(sheet === id ? null : id);
   const dogfood = useDogfoodActors(sheet === 'logins');
-  const loader = useMapLoader(catalog, dogfood, closeSheet);
+  const loader = useMapLoader(catalog, closeSheet);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

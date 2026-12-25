@@ -161,9 +161,16 @@ export function inside(r: Rect, outer: Rect, slack = 1): boolean {
   return r.x >= outer.x - slack && r.y >= outer.y - slack && r.x + r.w <= outer.x + outer.w + slack && r.y + r.h <= outer.y + outer.h + slack;
 }
 
-/** В браузере: scrollTop элемента по селектору; нет элемента — -1. */
-export function scrollTopOf(selector: string): number {
-  return document.querySelector(selector)?.scrollTop ?? -1;
+/** В браузере: насколько прокручена самая прокрученная область страницы, px. */
+export function scrolledTop(): number {
+  return Math.max(document.scrollingElement?.scrollTop ?? 0, ...[...document.querySelectorAll('*')].map((e) => e.scrollTop));
+}
+
+/** В браузере: сколько px содержимого скрыто прокруткой у самой длинной области. */
+export function hiddenHeight(): number {
+  const root = document.scrollingElement;
+  const inner = [...document.querySelectorAll('*')].filter((e) => e.clientHeight > 200 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+  return Math.max(0, ...[...(root === null ? [] : [root]), ...inner].map((e) => e.scrollHeight - e.clientHeight));
 }
 
 /** В браузере: снять фокус с активного элемента (горячие клавиши не уходят в поле). */

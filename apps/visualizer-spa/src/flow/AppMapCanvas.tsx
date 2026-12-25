@@ -231,6 +231,10 @@ function FlowCanvas({ doc, graph }: { readonly doc: AppMapDocument; readonly gra
     () => minimapSize(layoutBounds(nodes.map((n) => ({ x: n.position.x, y: n.position.y, width: n.width ?? 0, height: n.height ?? 0 })))),
     [nodes],
   );
+  const selectedAt = useMemo(() => {
+    const at = nodes.find((n) => n.id === selectedPageId)?.position;
+    return at === undefined ? '' : `${String(at.x)}:${String(at.y)}`;
+  }, [nodes, selectedPageId]);
   const groupOrder = useMemo(() => (doc.groups ?? []).map((g) => g.id), [doc]);
   return (
     <div className={`flow-host${selectedPageId !== null ? ' flow-host--focus' : ''}`} ref={hostRef}>
@@ -260,7 +264,7 @@ function FlowCanvas({ doc, graph }: { readonly doc: AppMapDocument; readonly gra
           }
         }}
       >
-        {framed ? <RevealSelected /> : null}
+        {framed ? <RevealSelected at={selectedAt} /> : null}
         {/* Точки в мировых координатах сцены: pan/zoom двигает их вместе с нодами */}
         <Background
           id="lam-scene-dots"

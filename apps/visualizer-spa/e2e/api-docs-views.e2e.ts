@@ -149,7 +149,7 @@ test.describe('вид «Документация»', () => {
     await page.getByTestId('view-docs').click();
     await expect(page.getByTestId('docs-epoch-row').filter({ hasText: 'api-docs-views' })).toBeVisible();
     await page.getByTestId('docs-epoch-row').filter({ hasText: 'live-korbor-e2e' }).click();
-    await page.getByRole('button', { name: 'Проверка', exact: true }).click();
+    await page.getByTestId('docs-doc').getByRole('button', { name: 'Проверка', exact: true }).click();
     await expect(page.getByTestId('doc-markdown')).toContainText('Живая проверка');
     const gallery = page.getByTestId('docs-gallery');
     await expect(gallery).toBeVisible();

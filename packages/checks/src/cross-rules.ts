@@ -36,6 +36,23 @@ function sameScreenFinding(group: readonly ScreenResult[], count: number): Check
   );
 }
 
+const appRole = (s: ScreenResult): string => `${s.target.app}|${s.target.profile}`;
+
+/**
+ * Экран группы, на который приложение само перевело остальные: его адрес — их конечный адрес.
+ * Роль нигде больше не бывает (слетел вход, не пройдена регистрация) — это не перенаправление, а тупик.
+ */
+function redirectTarget(group: readonly ScreenResult[], screens: readonly ScreenResult[]): ScreenResult | null {
+  const [first] = group;
+  const home = group.find((s) => s.target.url === s.finalUrl && s.target.steps.length === 0);
+  if (first === undefined || home === undefined) {
+    return null;
+  }
+  const keys = new Set(group.map((s) => s.target.key));
+  const goesElsewhere = screens.some((s) => appRole(s) === appRole(first) && !keys.has(s.target.key) && !isBroken(s));
+  return goesElsewhere ? home : null;
+}
+
 /** Экраны, до которых роль не добралась: чужое содержимое или отказ в доступе. */
 function blockedKeys(screens: readonly ScreenResult[], repeated: ReadonlySet<string>): ReadonlySet<string> {
   return new Set(screens.filter((s) => repeated.has(s.target.key) || isBroken(s) || s.findings.some((f) => f.rule === 'not-authorized')).map((s) => s.target.key));
@@ -70,7 +87,10 @@ export function allFindings(screens: readonly ScreenResult[]): ReadonlyMap<strin
   // Под другой ролью экран открывается — этой роли он просто не положен
   const closedForRole = (s: ScreenResult): boolean => blocked.has(s.target.key) && !isBroken(s) && opened.has(s.target.nodeId);
   for (const group of repeated) {
-    const stuck = group.filter((s) => !closedForRole(s));
+    const home = redirectTarget(group, screens);
+    const moved = home === null ? [] : group.filter((s) => s !== home && s.finalUrl === home.target.url);
+    moved.filter((s) => !closedForRole(s)).forEach((s) => add(s, finding('redirected', `Роль «${s.target.profile}» попадает на ${home?.target.path ?? ''}`)));
+    const stuck = group.filter((s) => !closedForRole(s) && !moved.includes(s));
     const count = distinctScreens(stuck);
     if (count >= SAME_SCREEN_MIN) {
       const f = sameScreenFinding(stuck, count);

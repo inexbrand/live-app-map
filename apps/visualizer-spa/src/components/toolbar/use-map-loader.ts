@@ -2,13 +2,11 @@
  * Открытие карты из шапки: каталог, файл, очистка; выбранная карта в селекте.
  */
 import { useEffect, useState } from 'react';
-import { ensureDogfoodSessions } from '../../lib/ensure-dogfood-sessions';
 import { importMapFile } from '../../lib/import-map';
 import { loadMapPresetIntoStore } from '../../lib/load-map-preset';
 import type { MapCatalogEntry } from '../../lib/map-catalog';
 import { useAppStore } from '../../store/app-store';
 import { useMapSourceStore, type MapSourceRef } from '../../store/map-source-store';
-import type { DogfoodActorsState } from './use-dogfood-actors';
 
 /** id поля выбора файла карты (одно на страницу, для пункта «Открыть JSON» селекта). */
 export const MAP_FILE_INPUT_ID = 'lam-file-input';
@@ -75,31 +73,11 @@ async function openMapFile(file: File | null, setSource: (s: MapSourceRef) => vo
 }
 
 /**
- * Если нет dogfood-сессии — mint первого admin + первого user с telegramId.
- * Без этого admin всегда login, miniapp «не открывается» (не Telegram).
- */
-async function mintMissingDogfood(dogfood: DogfoodActorsState): Promise<void> {
-  const app = useAppStore.getState();
-  await ensureDogfoodSessions({
-    dogfoodAdminAccessToken: app.dogfoodAdminAccessToken,
-    dogfoodMiniappInitData: app.dogfoodMiniappInitData,
-    setDogfoodAdminAccessToken: app.setDogfoodAdminAccessToken,
-    setDogfoodMiniappInitData: app.setDogfoodMiniappInitData,
-    onActors: (actors) => {
-      dogfood.setActors(actors);
-      dogfood.setError(null);
-    },
-    onError: (message) => dogfood.setError(message),
-    onToast: app.setToast,
-  });
-}
-
-/**
- * Загрузить карту каталога: proxy, карта в store, источник, вход dogfood, toast.
+ * Загрузить карту каталога: proxy, карта в store, источник, toast.
  *
  * @returns true — карта загружена
  */
-async function loadCatalogMap(preset: MapCatalogEntry, dogfood: DogfoodActorsState, setSource: (s: MapSourceRef) => void): Promise<boolean> {
+async function loadCatalogMap(preset: MapCatalogEntry, setSource: (s: MapSourceRef) => void): Promise<boolean> {
   const app = useAppStore.getState();
   // iframe dogfood: proxy всегда нужен (frame-bypass + TLS)
   app.setUseTlsProxy(true);
@@ -113,7 +91,6 @@ async function loadCatalogMap(preset: MapCatalogEntry, dogfood: DogfoodActorsSta
     return false;
   }
   setSource(catalogSource(preset));
-  await mintMissingDogfood(dogfood);
   const baseHint = preset.baseUrl.trim() !== '' ? ` · ${preset.baseUrl}` : '';
   app.setToast(`Загружено: ${preset.label}${baseHint}`);
   return true;
@@ -123,10 +100,9 @@ async function loadCatalogMap(preset: MapCatalogEntry, dogfood: DogfoodActorsSta
  * Загрузка карт шапки.
  *
  * @param catalog - каталог /maps/index.json
- * @param dogfood - пользователи dev-входа (заполняются при входе после загрузки)
  * @param done - после успешной загрузки (закрыть лист)
  */
-export function useMapLoader(catalog: readonly MapCatalogEntry[], dogfood: DogfoodActorsState, done: () => void): MapLoader {
+export function useMapLoader(catalog: readonly MapCatalogEntry[], done: () => void): MapLoader {
   const source = useMapSourceStore((s) => s.source);
   const setSource = useMapSourceStore((s) => s.setSource);
   const [loadingPresetId, setLoadingPresetId] = useState<string | null>(null);
@@ -145,7 +121,7 @@ export function useMapLoader(catalog: readonly MapCatalogEntry[], dogfood: Dogfo
   const loadPreset = async (preset: MapCatalogEntry): Promise<void> => {
     setLoadingPresetId(preset.id);
     try {
-      if (await loadCatalogMap(preset, dogfood, setSource)) {
+      if (await loadCatalogMap(preset, setSource)) {
         done();
       }
     } finally {

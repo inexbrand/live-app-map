@@ -9,6 +9,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { localEndpointMiddleware, readValidJson, sendError, sendJson, underPath, type DevMiddleware } from '../dev-http';
+import { loadProjectConfig } from '@live-app-map/cli/project-config';
+import { staleMapNote } from '../project/map-age';
 import { readProjectStates, type OpenProject } from '../project/project-server';
 import type { CheckService } from './check-service';
 import { CHECKS_PATH, ignoreBodySchema, runBodySchema, type ChecksState } from './checks-contract';
@@ -33,7 +35,9 @@ export async function projectSource(project: OpenProject): Promise<CheckSource> 
   if (!existsSync(project.mapFile)) {
     throw new Error(`нет карты проекта — запустите bun run scan -- --project ${project.root}`);
   }
-  return { map: JSON.parse(readFileSync(project.mapFile, 'utf8')), states: await readProjectStates(project.statesFile) };
+  const config = await loadProjectConfig(project.root);
+  const stale = staleMapNote(project.root, project.mapFile, config.apps.map((a) => a.dir));
+  return { map: JSON.parse(readFileSync(project.mapFile, 'utf8')), states: await readProjectStates(project.statesFile), notes: stale === null ? [] : [stale] };
 }
 
 function stateOf(service: CheckService, mapName: string): ChecksState {
