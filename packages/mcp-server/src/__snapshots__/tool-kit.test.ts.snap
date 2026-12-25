@@ -249,6 +249,52 @@ exports[`каталог и вызов tools каталог tools/list не ме�
     "name": "reopen_comment",
   },
   {
+    "description": "Проблемы экранов из последней проверки карты: ошибки JS и запросов, пустые и одинаковые экраны, вёрстка, доступность, скорость. Запуск проверки — команда bun run check -- --project <каталог> в каталоге Live App Map.",
+    "inputSchema": {
+      "properties": {
+        "mapName": {
+          "description": "имя карты (поле name в .live-app-map/config.ts), например korbor",
+          "type": "string",
+        },
+        "severity": {
+          "description": "только этой важности",
+          "enum": [
+            "error",
+            "warning",
+            "notice",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "mapName",
+      ],
+      "type": "object",
+    },
+    "name": "list_check_problems",
+  },
+  {
+    "description": "Проблема целиком: задача на исправление, подробности, все экраны с ролью, файлом и текстом страницы",
+    "inputSchema": {
+      "properties": {
+        "mapName": {
+          "description": "имя карты (поле name в .live-app-map/config.ts), например korbor",
+          "type": "string",
+        },
+        "signature": {
+          "description": "подпись из list_check_problems",
+          "type": "string",
+        },
+      },
+      "required": [
+        "mapName",
+        "signature",
+      ],
+      "type": "object",
+    },
+    "name": "get_check_problem",
+  },
+  {
     "description": "Сервисы проекта (пакеты монорепо) с числом HTTP-роутов, таблиц БД и символов",
     "inputSchema": {
       "properties": {

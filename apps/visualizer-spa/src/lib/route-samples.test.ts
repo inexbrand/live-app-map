@@ -34,6 +34,11 @@ describe('списки API экрана из карты korbor', () => {
 });
 
 describe('sampledPath', () => {
+  test('catch-all [...rest] — без подстановки: скобки не попадают в адрес', () => {
+    const rest = { ...node('route:/vacancies/[id]'), pathPattern: '/config/[...rest]', metadata: {} };
+    expect(sampledPath(doc, rest, new Map())).toBeNull();
+  });
+
   test('реальный id из доступного профилю списка; закрытый список пропускается', () => {
     const samples = new Map([['/api/v1/employer/vacancies', null], ['/api/v1/recruiter/vacancies', '94e89d32-f578-48a2-9cc0-5a36f1cc5533']]);
     expect(sampledPath(doc, node('route:/vacancies/[id]'), samples)).toBe('/vacancies/94e89d32-f578-48a2-9cc0-5a36f1cc5533');

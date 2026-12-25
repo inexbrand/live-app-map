@@ -136,13 +136,14 @@ export function probeOverflow(): SeenOverflow {
     return false;
   };
   const wide = [...document.body.querySelectorAll('*')].slice(0, 5000).filter((el) => el.getBoundingClientRect().right > width + 1 && !contained(el));
-  // Виноват самый глубокий: у родителей тот же край — следствие
+  // Внешний элемент — что вылезло из вёрстки, самый глубокий — что его растянуло
+  const outer = wide.filter((el) => !wide.some((o) => o !== el && o.contains(el)));
   const deepest = wide.filter((el) => !wide.some((o) => o !== el && el.contains(o)));
   const describe = (el: Element): string => {
     const id = el.id === '' ? [...el.classList].slice(0, 2).map((c) => `.${c}`).join('') : `#${el.id}`;
     return `${el.tagName.toLowerCase()}${id}`;
   };
-  return { width, extra: Math.round(extra), culprits: [...new Set(deepest.map(describe))].slice(0, 5) };
+  return { width, extra: Math.round(extra), culprits: [...new Set([...outer, ...deepest].map(describe))].slice(0, 5) };
 }
 
 /** Момент главного содержимого, мс; браузер не сообщил — null. */

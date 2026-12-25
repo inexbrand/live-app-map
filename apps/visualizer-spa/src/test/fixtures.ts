@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { liveAppMapToAppMap, parseLiveAppMapDocument, type AppMapDocument, type DocEpoch } from '@live-app-map/schema';
 import { useAppStore } from '../store/app-store';
+import { useChecksStore } from '../store/checks-store';
 import { useCommentsStore } from '../store/comments-store';
 import { useDocGraphStore } from '../store/doc-graph-store';
 import { useGatewayStore } from '../store/gateway-store';
@@ -73,6 +74,7 @@ export function resetStores(): void {
   reset(useViewStore);
   reset(useUiStore);
   reset(useMapSourceStore);
+  reset(useChecksStore);
   reset(useCommentsStore);
   reset(useDocGraphStore);
   reset(useGatewayStore);

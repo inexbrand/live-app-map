@@ -8,6 +8,7 @@ import {
   readVisualizerState,
   writeSnapshotRequest,
 } from './agent-state';
+import { CHECK_TOOLS } from './check-tools';
 import { CODE_TOOLS } from './code-tools';
 import { COMMENT_TOOLS } from './comment-tools';
 import { DOCS_TOOLS } from './docs-tools';
@@ -129,7 +130,7 @@ const MAP_TOOLS: readonly Tool[] = [
   },
 ];
 
-const ALL_TOOLS: readonly Tool[] = [...MAP_TOOLS, ...COMMENT_TOOLS, ...CODE_TOOLS, ...DOCS_TOOLS];
+const ALL_TOOLS: readonly Tool[] = [...MAP_TOOLS, ...COMMENT_TOOLS, ...CHECK_TOOLS, ...CODE_TOOLS, ...DOCS_TOOLS];
 
 /** Каталог tools. */
 export const TOOLS: readonly ToolDef[] = toolCatalog(ALL_TOOLS);
