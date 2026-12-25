@@ -1,0 +1,86 @@
+diff --git a/.live-app-map/states.ts b/.live-app-map/states.ts
+index 6d6ef87..9516a0e 100644
+--- a/.live-app-map/states.ts
++++ b/.live-app-map/states.ts
+@@ -650,56 +650,47 @@ const SPECIALIZATIONS = {
+   "items": [
+     {
+       "code": "it",
+-      "labelRu": "IT",
+-      "labelUz": "IT",
++      "label": "IT",
+       "sortOrder": 10
+     },
+     {
+       "code": "sales",
+-      "labelRu": "Продажи",
+-      "labelUz": "Savdo",
++      "label": "Продажи",
+       "sortOrder": 20
+     },
+     {
+       "code": "marketing",
+-      "labelRu": "Маркетинг",
+-      "labelUz": "Marketing",
++      "label": "Маркетинг",
+       "sortOrder": 30
+     },
+     {
+       "code": "finance",
+-      "labelRu": "Финансы",
+-      "labelUz": "Moliya",
++      "label": "Финансы",
+       "sortOrder": 40
+     },
+     {
+       "code": "hr",
+-      "labelRu": "HR",
+-      "labelUz": "HR",
++      "label": "HR",
+       "sortOrder": 50
+     },
+     {
+       "code": "logistics",
+-      "labelRu": "Логистика",
+-      "labelUz": "Logistika",
++      "label": "Логистика",
+       "sortOrder": 60
+     },
+     {
+       "code": "hospitality",
+-      "labelRu": "Гостеприимство",
+-      "labelUz": "Mehmondo'stlik",
++      "label": "Гостеприимство",
+       "sortOrder": 70
+     },
+     {
+       "code": "manufacturing",
+-      "labelRu": "Производство",
+-      "labelUz": "Ishlab chiqarish",
++      "label": "Производство",
+       "sortOrder": 80
+     },
+     {
+       "code": "other",
+-      "labelRu": "Другое",
+-      "labelUz": "Boshqa",
++      "label": "Другое",
+       "sortOrder": 90
+     }
+   ]
+@@ -809,13 +800,14 @@ export const screens: LamScreenStates = {
+   "candidatesHiredCount": 0,
+   "candidatesSubmittedCount": 1,
+   "candidatesInterviewCount": 0,
++  "boardStage": "withdrawn",
+   "canWithdraw": false,
+   "canSubmitCandidate": false
+ }], nextCursor: null } } },
+       note: 'Активные и отозванная заявка — для вкладки «Все»' },
+     { id: 'withdraw-confirm', label: 'Подтверждение отзыва', kind: 'ui', role: 'recruiter',
+       api: { 'GET /api/v1/recruiter/applications': { status: 200, body: { items: APPLICATIONS, nextCursor: null } } },
+-      steps: [{ click: 'role=button[name="Отозвать"] >> nth=0' }, { waitFor: 'role=alertdialog' }],
++      steps: [{ click: 'role=button[name="Ещё действия"] >> nth=0' }, { click: 'role=menuitem[name="Отозвать"]' }, { waitFor: '[data-testid="web-withdraw-dialog"]' }],
+       note: 'Диалог «Отозвать заявку?» с отменой и подтверждением' },
+   ],
+   'miniapp:route:/wallet': [
