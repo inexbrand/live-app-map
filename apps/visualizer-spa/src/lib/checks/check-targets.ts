@@ -59,6 +59,7 @@ function targetOf(node: AppMapNode, doc: AppMapDocument, base: string, app: stri
     width: Math.round(viewport.width),
     height: Math.round(viewport.height),
     steps: [...(state?.steps ?? [])],
+    ...(state === null ? {} : { stateKind: state.kind }),
     source: node.source?.file ?? null,
     placeholderId: screenPattern(node).includes('[') && sampledPath(doc, node, gateway.samples.get(profile)) === null,
   };

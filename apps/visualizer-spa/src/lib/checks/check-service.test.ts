@@ -30,6 +30,10 @@ const PAGES: Record<string, string> = {
 let app: Server<undefined>;
 let root = '';
 let service: CheckService;
+/** Браузер теста «закрыл вкладку» и закрывалась ли она уже. */
+let opened: Awaited<ReturnType<typeof launchSnapshotBrowser>> | null = null;
+let tabClosed = false;
+let browserKilled = false;
 /** Цвет страницы /paint: меняется между прогонами. */
 let paint = '#0a0';
 
@@ -45,6 +49,21 @@ beforeAll(() => {
       const p = new URL(req.url).pathname;
       if (p === '/data/never') {
         await Bun.sleep(30_000);
+      }
+      if (p === '/kills-browser') {
+        if (!browserKilled) {
+          browserKilled = true;
+          const cdp = await opened?.newBrowserCDPSession();
+          cdp?.send('Browser.crash').catch(() => undefined);
+        }
+        return new Response(html('<p>Открылась</p>'), { headers: { 'content-type': 'text/html; charset=utf-8' } });
+      }
+      if (p === '/closes-tab') {
+        if (!tabClosed) {
+          tabClosed = true;
+          await Promise.all((opened?.contexts() ?? []).flatMap((c) => c.pages()).map((tab) => tab.close()));
+        }
+        return new Response(html('<p>Открылась</p>'), { headers: { 'content-type': 'text/html; charset=utf-8' } });
       }
       if (p === '/shaky') {
         // Сбой один раз: при втором открытии экран работает
@@ -124,6 +143,24 @@ describe('проверка экранов в браузере', () => {
     const r = await run('part', all, ['/ok#anon']);
     expect(r.screens.map((s) => s.target.path)).toEqual(['/ok', '/blank']);
     expect(rulesOf(r, '/blank')).toEqual(['blank-screen']);
+  }, 60_000);
+
+  test('браузер закрыл вкладку посреди открытия — экран открывается заново, приложение не виновато', async () => {
+    const own = new CheckService(path.join(root, 'closed'), async () => (opened = await launchSnapshotBrowser()));
+    const r = await own.run({ mapName: 'closed', widths: [], keys: null, prepare: async () => ({ targets: [target('/closes-tab')], notes: [] }) });
+    expect(rulesOf(r, '/closes-tab')).toEqual([]);
+  }, 60_000);
+
+  test('браузер упал посреди прогона — запускается новый, все экраны проверены', async () => {
+    let launches = 0;
+    const own = new CheckService(path.join(root, 'crash'), async () => {
+      launches++;
+      return (opened = await launchSnapshotBrowser());
+    });
+    const targets = [target('/ok'), target('/kills-browser'), target('/modal'), target('/ok', { key: 'ok-2' }), target('/modal', { key: 'modal-2' }), target('/ok', { key: 'ok-3' })];
+    const r = await own.run({ mapName: 'crash', widths: [], keys: null, prepare: async () => ({ targets, notes: [] }) });
+    expect(r.screens.map((x) => x.findings.map((f) => f.message))).toEqual(targets.map(() => []));
+    expect(launches).toBe(2);
   }, 60_000);
 
   test('второй прогон во время первого — отказ; остановка завершает прогон', async () => {

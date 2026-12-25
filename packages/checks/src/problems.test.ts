@@ -36,6 +36,18 @@ describe('problemsOf', () => {
     expect(problemsOf(report(lost), NONE).map((p) => [p.rule, p.screens.length])).toEqual([['same-screen', 4]]);
   });
 
+  test('экран или состояние с текстом состояния «ошибка» — ошибка; похожее начало и другой экран — нет', () => {
+    const st = (id: string, kind: string, excerpt: string, screenId = 'a') => screen(`${screenId}@state:${id}`, { excerpt, target: { screenId, stateKind: kind } });
+    const r = report([
+      screen('a', { excerpt: 'Заявки Взято Собеседование' }),
+      st('error', 'error', 'Заявки Что-то пошло не так Повторить req-1'),
+      st('closed', 'data', 'Заявки Что-то пошло не так Повторить'),
+      st('empty', 'empty', 'Заявки'),
+      st('data', 'data', 'Заявки Что-то пошло не так Повторить', 'b'),
+    ]);
+    expect(problemsOf(r, NONE).map((p) => [p.rule, p.severity, p.screens])).toEqual([['unexpected-error', 'error', ['a@state:closed#recruiter']]]);
+  });
+
   test('экран открыт другой роли — это закрытый доступ, а не ошибка; закрыт всем — ошибка', () => {
     const denied = finding('not-authorized', 'GET /api/x — 403');
     const by = (id: string, profile: string, over = {}) => screen(id, { ...over, target: { profile } });

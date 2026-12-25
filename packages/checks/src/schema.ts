@@ -21,6 +21,7 @@ export const CHECK_RULES = {
   'network-failed': { severity: 'error', title: 'Запрос не дошёл' },
   'step-failed': { severity: 'error', title: 'Состояние не открылось' },
   'request-rejected': { severity: 'warning', title: 'Запрос отклонён' },
+  'unexpected-error': { severity: 'error', title: 'Вместо содержимого — экран ошибки' },
   'state-not-applied': { severity: 'warning', title: 'Состояние не отличается от экрана' },
   'console-error': { severity: 'warning', title: 'Ошибка в консоли' },
   'overflow-x': { severity: 'warning', title: 'Экран шире окна' },
@@ -62,6 +63,8 @@ export const checkTargetSchema = z.object({
   width: z.number().int().positive(),
   height: z.number().int().positive(),
   steps: z.array(appMapStateStepSchema),
+  /** Вид состояния из states.ts (data, empty, error, …); у экрана его нет. */
+  stateKind: z.string().optional(),
   /** Файл экрана в проекте; null — в карте его нет. */
   source: z.string().nullable(),
   /** Реального id для параметра маршрута не нашлось: в адресе подставлен пример. */

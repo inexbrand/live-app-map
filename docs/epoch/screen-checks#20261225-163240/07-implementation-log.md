@@ -22,6 +22,9 @@
 - Плашка фокуса на узком окне не накрывает мини-карту.
 - e2e: ожидания по размеру экрана и числу документов берутся из карты, а не из констант; новый open-by-link.
 
+- Правило unexpected-error: экран или состояние с текстом состояния «ошибка».
+- check-runner: браузер упал или закрыл вкладку — экран открывается заново в новом браузере.
+
 ## Команды проверки
 
 - `bun run check -- --project ../korbor`; `bun test packages/checks packages/mcp-server packages/cli scripts`; `bun test --max-concurrency=1 src` в apps/visualizer-spa; tsc пакетов.

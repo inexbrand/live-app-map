@@ -3,7 +3,7 @@
  * состояния, осмотреть, проверить ширины, снять и сравнить с прошлым снимком.
  */
 import type { BrowserContext, Page } from '@playwright/test';
-import { screenFindings, textFingerprint, type CheckTarget, type Observation, type ScreenResult, type SeenOverflow, type SeenPage } from '@live-app-map/checks';
+import { EXCERPT_MAX, screenFindings, textFingerprint, type CheckTarget, type Observation, type ScreenResult, type SeenOverflow, type SeenPage } from '@live-app-map/checks';
 import { gotoLoaded, settleLoaded } from '../gateway/page-settle';
 import { runStateSteps } from '../stream/state-steps';
 import { compareShots, LCP_SCRIPT, probeOverflow, probePage, readLcp } from './page-probe';
@@ -22,7 +22,6 @@ const REFLOW_MS = 250;
 /** Пауза между снимками и сколько раз ждать, пока картинка замрёт: вечная анимация не держит проверку. */
 const STEADY_MS = 150;
 const STEADY_TRIES = 12;
-const EXCERPT_MAX = 400;
 
 /** Первая строка ошибки перехода понятными словами. */
 function navErrorText(err: unknown): string {
@@ -88,6 +87,10 @@ async function open(page: Page, url: string): Promise<{ readonly status: number 
     await settleLoaded(page);
     return { status, navError: null };
   } catch (err) {
+    if (page.isClosed()) {
+      // Вкладку закрыл сам браузер: про приложение это ничего не говорит, экран откроют заново
+      throw err;
+    }
     return { status, navError: navErrorText(err) };
   }
 }

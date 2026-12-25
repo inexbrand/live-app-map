@@ -8,6 +8,9 @@ import type { CheckFinding, ScreenResult } from './schema';
 /** Со скольких разных экранов одинаковое содержимое — уже не совпадение. */
 export const SAME_SCREEN_MIN = 3;
 
+/** Предел отрывка текста экрана в отчёте, символов. */
+export const EXCERPT_MAX = 400;
+
 const isBroken = (s: ScreenResult): boolean => s.findings.some((f) => f.rule === 'page-failed' || f.rule === 'app-crashed');
 
 /** Открывшиеся экраны одного приложения и роли с одинаковым текстом. */
@@ -69,6 +72,27 @@ function unappliedStates(group: readonly ScreenResult[]): ScreenResult[] {
   return group.filter((s) => s.target.nodeId !== s.target.screenId && bases.has(s.target.screenId));
 }
 
+const wordsOf = (s: ScreenResult): readonly string[] => s.excerpt.split(' ').filter((w) => w !== '');
+
+/**
+ * Тот же текст, что у состояния «ошибка»: приложение дописывает к нему разве что номер
+ * запроса. Обрезанный отрывок не сравнивается — у экранов бывает длинная общая шапка.
+ */
+function looksLikeError(s: ScreenResult, error: ScreenResult): boolean {
+  const own = wordsOf(s);
+  const words = wordsOf(error);
+  return own.length > 0 && error.excerpt.length < EXCERPT_MAX && words.length - own.length <= 1 && own.every((w, i) => w === words[i]);
+}
+
+/** Экраны и состояния, которые показывают ошибку, хотя её не просили. */
+function unexpectedErrors(screens: readonly ScreenResult[]): ScreenResult[] {
+  const errors = new Map(screens.filter((s) => s.target.stateKind === 'error').map((s) => [`${s.target.screenId}|${s.target.profile}`, s]));
+  return screens.filter((s) => {
+    const error = errors.get(`${s.target.screenId}|${s.target.profile}`);
+    return error !== undefined && s.target.stateKind !== 'error' && looksLikeError(s, error);
+  });
+}
+
 /**
  * Находки каждого экрана вместе с межэкранными.
  *
@@ -99,6 +123,9 @@ export function allFindings(screens: readonly ScreenResult[]): ReadonlyMap<strin
   }
   for (const group of groups.filter((g) => !repeated.includes(g))) {
     unappliedStates(group).forEach((s) => add(s, finding('state-not-applied', `${s.target.title}: тот же текст, что у экрана без состояния`, [], s.target.nodeId)));
+  }
+  for (const s of unexpectedErrors(screens)) {
+    add(s, finding('unexpected-error', `${s.target.title}: тот же текст, что у состояния «ошибка»`, [`На экране: «${s.excerpt}»`, 'Приложение не приняло ответ: сверьте подменённые данные состояния с тем, что ждёт экран.'], s.target.nodeId));
   }
   for (const s of screens.filter(closedForRole)) {
     const kept = (out.get(s.target.key) ?? []).filter((f) => f.rule !== 'not-authorized');
