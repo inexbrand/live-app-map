@@ -26,7 +26,9 @@ UsersConcept*
 apps/visualizer-spa/public/maps/*.generated.liveappmap.json
 # Профили сессий шлюза: куки и токены — только локально
 .lam-sessions
-.lam-snapshots
+.lam-snapshots*
+# отчёты и снимки проверки экранов (на них данные под входом)
+.lam-checks
 .lam-models/
 # кэш моделей e2e (LAM_MODELS_DIR=.lam-models-e2e) и разовые скрипты/скриншоты проверок
 .lam-models-e2e/

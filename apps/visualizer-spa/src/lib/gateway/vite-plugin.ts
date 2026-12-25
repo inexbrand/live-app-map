@@ -5,6 +5,11 @@
 import type { Plugin, PreviewServer } from 'vite';
 import { resolveLamDir } from '@live-app-map/mcp-server';
 import path from 'node:path';
+import { resolveChecksDir } from '@live-app-map/checks/store';
+import { CheckService } from '../checks/check-service';
+import { createChecksMiddleware } from '../checks/checks-middleware';
+import type { OpenProject } from '../project/project-server';
+import { createBearerCache } from './korbor-dogfood';
 import { launchSnapshotBrowser } from './snapshot-browser';
 import { startGateway } from './gateway-server';
 import { createSnapshotMiddleware } from './snapshot-middleware';
@@ -52,7 +57,7 @@ function startOnFreePort(wanted: number, store: SessionStore, log: (line: string
 }
 
 /** REST профилей и снимков рядом с шлюзом; закрытие dev-сервера закрывает и их. */
-function mountGateway(server: HostServer, gateway: ReturnType<typeof startGateway>, store: SessionStore, sessionsDir: string, wanted: number): void {
+function mountGateway(server: HostServer, gateway: ReturnType<typeof startGateway>, store: SessionStore, sessionsDir: string, wanted: number, project: OpenProject | null): void {
   Reflect.set(globalThis, GLOBAL_KEY, gateway);
   server.config.logger.info(`  ➜  Шлюз живых экранов: http://<профиль>--<цель>.localhost:${gateway.port}/`);
   const port = gateway.port ?? wanted;
@@ -63,7 +68,10 @@ function mountGateway(server: HostServer, gateway: ReturnType<typeof startGatewa
   });
   server.middlewares.use(createSessionsMiddleware(store, port));
   server.middlewares.use(createSnapshotMiddleware(snapshots, port));
+  const checks = new CheckService(resolveChecksDir(resolveLamDir(process.cwd())), launchSnapshotBrowser);
+  server.middlewares.use(createChecksMiddleware({ service: checks, gateway: { port, store, bearer: createBearerCache() }, project }));
   server.httpServer?.on('close', () => {
+    checks.stop();
     void gateway.stop(true);
     void snapshots.close();
   });
@@ -71,17 +79,20 @@ function mountGateway(server: HostServer, gateway: ReturnType<typeof startGatewa
 
 /**
  * Плагин шлюза.
+ *
+ * @param project - открытый проект: его карту и состояния проверка экранов читает с диска
  */
-export function lamGatewayPlugin(): Plugin {
+export function lamGatewayPlugin(project: OpenProject | null = null): Plugin {
+  const start = (server: HostServer): void => startGatewayOn(server, project);
   return {
     name: 'lam-gateway',
-    configureServer: startGatewayOn,
-    configurePreviewServer: startGatewayOn,
+    configureServer: start,
+    configurePreviewServer: start,
   };
 }
 
 /** Шлюз и его REST рядом с сервером визуализатора (dev или прод-сборка). */
-function startGatewayOn(server: HostServer): void {
+function startGatewayOn(server: HostServer, project: OpenProject | null): void {
   previousGateway()?.stop(true);
   const sessionsDir = resolveSessionsDir(resolveLamDir(process.cwd()));
   const store = new SessionStore(sessionsDir);
@@ -91,5 +102,5 @@ function startGatewayOn(server: HostServer): void {
     server.config.logger.error(`[lam-gateway] порты ${wanted}–${wanted + PORT_TRIES - 1} заняты: живые экраны пойдут напрямую`);
     return;
   }
-  mountGateway(server, gateway, store, sessionsDir, wanted);
+  mountGateway(server, gateway, store, sessionsDir, wanted, project);
 }

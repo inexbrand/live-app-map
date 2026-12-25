@@ -1,11 +1,8 @@
 /**
  * Live URL экрана: base, стейт, роль, шлюз профилей или dogfood-вход и TLS-proxy.
  */
-import { applyStateToUrl, resolveNodeUrl } from '@live-app-map/graph';
 import { applyDogfoodToUrl, ensureMiniappHashRoute } from '../../lib/dogfood-url';
-import { toGatewayUrl } from '../../lib/gateway/gateway-host';
-import { pickNodeProfile } from '../../lib/gateway/profile-pick';
-import { sampledPath, withPathname } from '../../lib/route-samples';
+import { baseUrlOf, gatewayUrl, urlWithState } from '../../lib/screen-url';
 import { stateNodeInfo } from '../../lib/state-nodes';
 import { rewriteUrlThroughTlsProxy, shouldUseTlsProxyForUrl } from '../../lib/tls-proxy';
 import { useGatewayStore } from '../gateway-store';
@@ -19,48 +16,6 @@ export type LiveUrlInput = Pick<
 
 type MapNode = NonNullable<ReturnType<NonNullable<LiveUrlInput['index']>['nodesById']['get']>>;
 type PageState = NonNullable<MapNode['states']>[number];
-
-/** Роль для URL: роль стейта, иначе общая; пусто — без роли. */
-function stateRole(pageState: PageState | undefined, globalRole: string): string | undefined {
-  const own = pageState?.role ?? pageState?.inject?.role;
-  if (own !== undefined && own !== '') {
-    return own;
-  }
-  return globalRole !== '' ? globalRole : undefined;
-}
-
-/** URL с выбранным стейтом: его адрес (или base), роль, query и hash стейта. */
-function urlWithState(base: string, pageState: PageState | undefined, globalRole: string): string {
-  const roleQuery: Record<string, string> = globalRole !== '' ? { lam_role: globalRole } : {};
-  return applyStateToUrl(pageState?.url || base, {
-    role: stateRole(pageState, globalRole),
-    query: { ...roleQuery, ...pageState?.inject?.query },
-    hash: pageState?.inject?.hash,
-  });
-}
-
-/**
- * Шлюз: сессия профиля вместо query-токенов и TLS-прокси. Origin — общий у всех
- * экранов одного профиля и приложения (без ячейки ноды): у каждого экрана своя
- * вкладка браузера трансляции, общий sessionStorage iframe больше не мешает,
- * а общий origin даёт общий HTTP-кэш и кэш кода (8 страниц админки: 28–34 МБ
- * против 270–419 МБ с ячейками).
- */
-function gatewayUrl(withState: string, node: MapNode, doc: NonNullable<LiveUrlInput['document']>, ctx: { readonly stateName: string | undefined; readonly globalRole: string; readonly port: number }): string {
-  const gateway = useGatewayStore.getState();
-  const hashed = ensureMiniappHashRoute(withState);
-  let appOrigin = '';
-  try {
-    appOrigin = new URL(hashed).origin;
-  } catch {
-    return hashed;
-  }
-  const profile = pickNodeProfile(node, { profiles: gateway.profiles, appOrigin, stateName: ctx.stateName, globalRole: ctx.globalRole });
-  // Параметры маршрута — реальные id из API под этим профилем, если уже прочитаны.
-  const real = sampledPath(doc, node, gateway.samples.get(profile));
-  const target = real === null ? hashed : ensureMiniappHashRoute(withPathname(withState, real));
-  return toGatewayUrl(target, profile, ctx.port) ?? target;
-}
 
 /** Origin визуализатора для TLS-прокси. */
 function proxyOrigin(): string {
@@ -82,11 +37,6 @@ function directUrl(withState: string, store: LiveUrlInput): string {
   // Self-signed HTTPS miniapp: same-origin proxy (secure:false на Vite);
   // proxy path может снова «съесть» product path — нормализуем hash
   return ensureMiniappHashRoute(rewriteUrlThroughTlsProxy(url, proxyOrigin()));
-}
-
-/** Адрес экрана без стейта: по шаблону и base, иначе свой url ноды; пусто — нет. */
-function baseUrlOf(node: MapNode, baseUrl: string | null | undefined): string | null {
-  return resolveNodeUrl(node, baseUrl ?? null) || node.url || null;
 }
 
 /**
@@ -160,6 +110,7 @@ function computeLiveUrl(store: LiveUrlInput, id: string): string | null {
   }
   const active = activeState(node, store, id);
   const withState = urlWithState(base, active.state, store.globalRole);
-  const port = useGatewayStore.getState().port;
-  return port === null ? directUrl(withState, store) : gatewayUrl(withState, node, doc, { stateName: active.name, globalRole: store.globalRole, port });
+  const gateway = useGatewayStore.getState();
+  const port = gateway.port;
+  return port === null ? directUrl(withState, store) : gatewayUrl(withState, node, doc, { stateName: active.name, globalRole: store.globalRole, port, profiles: gateway.profiles, samples: gateway.samples });
 }

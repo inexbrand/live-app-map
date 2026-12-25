@@ -9,6 +9,7 @@ import './styles/index.css';
 import './styles/global.css';
 import './styles/views.css';
 import './styles/comments.css';
+import './styles/checks.css';
 
 // Production-safe: пустой список плагинов — no-op registry, boot не ломается.
 // Реальные visualizer-плагины подключаются сюда, когда host wiring расширят.

@@ -2,7 +2,7 @@
  * Shell Live App Map Visualizer (UI kit + feedback).
  */
 import { AlertTriangle, X } from 'lucide-react';
-import { useCallback, useEffect, useState, type DragEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type DragEvent } from 'react';
 import type { AppMapDocument } from '@live-app-map/schema';
 import { CommentPopover } from './components/comments/CommentPopover';
 import { CommentsSheet } from './components/comments/CommentsSheet';
@@ -13,11 +13,7 @@ import { MapToolbar } from './components/MapToolbar';
 import { SnapshotOverlay } from './components/SnapshotOverlay';
 import { StateInjectPanel } from './components/StateInjectPanel';
 import { AppMapCanvas } from './flow/AppMapCanvas';
-import { ApiView } from './components/ApiView';
-import { DatabaseView } from './components/DatabaseView';
-import { DocsView } from './components/DocsView';
-import { ComponentsView } from './components/components-view/ComponentsView';
-import { CompareView } from './components/CompareView';
+import { useChecks } from './components/checks/use-checks';
 import { useMapSourceStore } from './store/map-source-store';
 import { useViewStore } from './store/view-store';
 import { useGatewayFrames } from './lib/gateway/use-gateway-frames';
@@ -38,6 +34,14 @@ import {
 } from './lib/map-catalog';
 import { useAppStore } from './store/app-store';
 import { Button } from '@/components/ui/button';
+
+/** Виды, кроме холста, грузятся при первом открытии: старт карты не ждёт сетку БД, markdown и граф. */
+const ApiView = lazy(() => import('./components/ApiView').then((m) => ({ default: m.ApiView })));
+const ChecksView = lazy(() => import('./components/checks/ChecksView').then((m) => ({ default: m.ChecksView })));
+const DatabaseView = lazy(() => import('./components/DatabaseView').then((m) => ({ default: m.DatabaseView })));
+const DocsView = lazy(() => import('./components/DocsView').then((m) => ({ default: m.DocsView })));
+const ComponentsView = lazy(() => import('./components/components-view/ComponentsView').then((m) => ({ default: m.ComponentsView })));
+const CompareView = lazy(() => import('./components/CompareView').then((m) => ({ default: m.CompareView })));
 
 type LoadError = (msg: string) => void;
 
@@ -346,6 +350,8 @@ function MainView({ doc }: { readonly doc: AppMapDocument }) {
   /** Номер загрузки карты: вид «Сравнение» начинается заново для новой карты. */
   const loadSeq = useAppStore((s) => s.loadSeq);
   switch (appView) {
+    case 'checks':
+      return <ChecksView />;
     case 'api':
       return <ApiView />;
     case 'database':
@@ -368,7 +374,9 @@ function MapArea({ doc }: { readonly doc: AppMapDocument }) {
     <div className="canvas-wrap">
       {/* Виды «API», «База данных», «Документация» снимают холст целиком: живые iframe не держат память. */}
       <CanvasFilterBar />
-      <MainView doc={doc} />
+      <Suspense fallback={null}>
+        <MainView doc={doc} />
+      </Suspense>
       {appView === 'screens' ? <FocusBar /> : null}
       {appView === 'screens' ? <StateInjectPanel /> : null}
       <CommentsSheet />
@@ -394,6 +402,7 @@ export function App() {
   const mapDocument = useAppStore((s) => s.document);
   useGatewayFrames();
   useStreamSync();
+  useChecks();
   useProjectStates();
   useRouteSamples();
   useNavHistory();

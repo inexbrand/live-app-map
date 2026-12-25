@@ -139,7 +139,11 @@ export function sampledPath(doc: AppMapDocument, node: AppMapNode, samples: Read
   const segments = pattern.split('/').map((seg) => {
     const p = paramOf(seg);
     const v = p === null ? undefined : values.get(p);
-    return p === null ? seg : v === undefined ? null : encodeURIComponent(v);
+    if (p === null) {
+      // Необязательный [[...x]] и catch-all [...x]: списка id для них нет, скобки в адрес не идут
+      return seg.startsWith('[') ? null : seg;
+    }
+    return v === undefined ? null : encodeURIComponent(v);
   });
   return segments.every((s) => s !== null) ? segments.join('/') : null;
 }

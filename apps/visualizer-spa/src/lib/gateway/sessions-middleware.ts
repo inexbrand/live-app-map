@@ -236,46 +236,61 @@ function loginValue(store: SessionStore, profileId: string, origin: string, rene
 /** Первые id списков API под профилем: реальные параметры маршрутов экранов. */
 async function sampleIds(ctx: Ctx, profileId: string, origin: string, rawLists: unknown): Promise<void> {
   const lists = Array.isArray(rawLists) ? rawLists.filter((l): l is string => typeof l === 'string') : [];
-  if (ctx.store.get(profileId)?.devAuth?.[origin] !== undefined) {
-    await devAuthSampleIds(ctx, profileId, origin, lists);
-    return;
+  const r = await readProfileSamples(ctx.store, ctx.bearer, { profileId, origin, lists });
+  if (r.ok) {
+    sendJson(ctx.res, 200, r);
+  } else {
+    sendError(ctx.res, r.status, r.error);
   }
-  const renewal = ctx.store.get(profileId)?.renewals?.[origin];
-  if (renewal === undefined) {
-    sendError(ctx.res, 404, `у профиля «${profileId}» нет dev-входа для ${origin}: войдите через «Профили»`);
-    return;
+}
+
+/** Итог чтения списков под профилем: id или причина с кодом ответа. */
+export type ProfileSamples =
+  | { readonly ok: true; readonly values: Readonly<Record<string, string | null>> }
+  | { readonly ok: false; readonly status: number; readonly error: string };
+
+/**
+ * Первые id списков API под профилем — для REST шлюза и для проверки экранов.
+ *
+ * @param store - профили
+ * @param bearerOf - токен Bearer для dev-входа Korbor
+ * @param q - профиль, приложение и пути списков
+ */
+export async function readProfileSamples(store: SessionStore, bearerOf: BearerSource, q: { readonly profileId: string; readonly origin: string; readonly lists: readonly string[] }): Promise<ProfileSamples> {
+  const { profileId, origin, lists } = q;
+  const profile = store.get(profileId);
+  const renewal = profile?.renewals?.[origin];
+  const isDevAuth = profile?.devAuth?.[origin] !== undefined;
+  if (!isDevAuth && renewal === undefined) {
+    return { ok: false, status: 404, error: `у профиля «${profileId}» нет dev-входа для ${origin}: войдите через «Профили»` };
   }
-  const stale = await ctx.store.ensureFresh(profileId, origin);
+  const stale = await store.ensureFresh(profileId, origin);
   if (stale !== null) {
-    sendError(ctx.res, 502, stale);
-    return;
+    return { ok: false, status: 502, error: stale };
   }
-  const bearer = await ctx.bearer(renewal, loginValue(ctx.store, profileId, origin, renewal));
+  if (isDevAuth || renewal === undefined) {
+    return { ok: true, values: await devAuthSampleIds(store, profileId, origin, lists) };
+  }
+  const bearer = await bearerOf(renewal, loginValue(store, profileId, origin, renewal));
   if (!bearer.ok) {
-    sendError(ctx.res, 502, bearer.error);
-    return;
+    return { ok: false, status: 502, error: bearer.error };
   }
   const token = bearer.token;
-  sendJson(ctx.res, 200, { ok: true, values: await fetchSampleIds(renewal.apiBase, () => ({ authorization: `Bearer ${token}` }), lists) });
+  return { ok: true, values: await fetchSampleIds(renewal.apiBase, () => ({ authorization: `Bearer ${token}` }), lists) };
 }
 
 /**
  * Списки под профилем автовхода: куки сессии роли, запрос через /api самого
  * фронтенда (протокол dev-входа: фронтенд проксирует /api на бэкенд).
  */
-async function devAuthSampleIds(ctx: Ctx, profileId: string, origin: string, lists: readonly string[]): Promise<void> {
-  const stale = await ctx.store.ensureFresh(profileId, origin);
-  if (stale !== null) {
-    sendError(ctx.res, 502, stale);
-    return;
-  }
-  const jar = ctx.store.get(profileId)?.cookies[origin] ?? [];
+function devAuthSampleIds(store: SessionStore, profileId: string, origin: string, lists: readonly string[]): Promise<Record<string, string | null>> {
+  const jar = store.get(profileId)?.cookies[origin] ?? [];
   const now = Date.now();
   const headersFor = (list: string): Record<string, string> => {
     const cookie = cookieHeaderFor('', jar, list, now);
     return cookie === '' ? {} : { cookie };
   };
-  sendJson(ctx.res, 200, { ok: true, values: await fetchSampleIds(origin, headersFor, lists) });
+  return fetchSampleIds(origin, headersFor, lists);
 }
 
 /**

@@ -8,13 +8,13 @@ import { ToolbarButton } from './ToolbarButton';
 import { VIEW_TABS, visibleViewTabs } from './view-tabs';
 
 describe('visibleViewTabs', () => {
-  test('экраны и сравнение всегда; API, БД, документация — если есть в карте; компоненты — если открыт проект', () => {
+  test('экраны, проверка и сравнение всегда; API, БД, документация — если есть в карте; компоненты — если открыт проект', () => {
     const none = visibleViewTabs({ hasApi: false, hasDb: false, hasDocs: false, hasProject: false }).map((t) => t.view);
-    expect(none).toEqual(['screens', 'compare']);
+    expect(none).toEqual(['screens', 'checks', 'compare']);
     const all = visibleViewTabs({ hasApi: true, hasDb: true, hasDocs: true, hasProject: true }).map((t) => t.view);
     expect(all).toEqual(VIEW_TABS.map((t) => t.view));
-    expect(visibleViewTabs({ hasApi: false, hasDb: true, hasDocs: false, hasProject: false }).map((t) => t.view)).toEqual(['screens', 'database', 'compare']);
-    expect(visibleViewTabs({ hasApi: false, hasDb: false, hasDocs: false, hasProject: true }).map((t) => t.view)).toEqual(['screens', 'components', 'compare']);
+    expect(visibleViewTabs({ hasApi: false, hasDb: true, hasDocs: false, hasProject: false }).map((t) => t.view)).toEqual(['screens', 'checks', 'database', 'compare']);
+    expect(visibleViewTabs({ hasApi: false, hasDb: false, hasDocs: false, hasProject: true }).map((t) => t.view)).toEqual(['screens', 'checks', 'components', 'compare']);
   });
 
   test('у вкладок, которые ищут e2e, есть data-testid', () => {

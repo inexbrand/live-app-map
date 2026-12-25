@@ -13,9 +13,9 @@ import { loadProjectConfig, projectFile } from '@live-app-map/cli/project-config
 import { buildMapCatalogEntryFor, summarizeMapFile, type ExtraCatalogItems } from '../build-map-catalog-fs';
 import { errorMessage, requestPath, sendError, sendJson, type DevMiddleware } from '../dev-http';
 import type { MapCatalogEntry, SkippedMapFile } from '../map-catalog';
+import { PROJECT_MAP_PATH } from './project-paths';
 
-/** Адрес карты проекта на dev-сервере. */
-export const PROJECT_MAP_PATH = '/__lam_project/map.json';
+export { PROJECT_MAP_PATH };
 
 /** Адрес состояний проекта. */
 export const PROJECT_STATES_PATH = '/__lam_project/states';

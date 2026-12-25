@@ -2,7 +2,8 @@
  * Срез открытой карты: загрузка, разбор JSON, очистка, базовый URL.
  */
 import { indexDocument } from '@live-app-map/graph';
-import { liveAppMapToAppMap, parseAppMapDocument, parseLiveAppMapDocument, type Diagnostic } from '@live-app-map/schema';
+import type { Diagnostic } from '@live-app-map/schema';
+import { parseAnyMap } from '../../lib/parse-map';
 import { expandStateNodes, mergeProjectStates, type ProjectScreenStates } from '../../lib/state-nodes';
 import { checkBaseUrl, countAbsolutePageHosts, withBaseUrl } from './base-url';
 import { readLs, writeLs } from './browser-storage';
@@ -41,19 +42,6 @@ function normalizeForLoad(doc: AppMapDocument, userOverride: string, warnings: r
     hint: 'Укажите полный http(s) URL, например http://localhost:5175',
   }];
   return { normalized: result.document, parseIssues: [...withoutBaseIssues, ...baseIssue], error: result.error };
-}
-
-/** JSON карты: внутренний формат AppMap, иначе Live App Map; не разобрался — текст ошибки. */
-function parseAnyMap(raw: unknown): { readonly ok: true; readonly document: AppMapDocument; readonly warnings: readonly Diagnostic[] } | { readonly ok: false; readonly message: string } {
-  const asApp = parseAppMapDocument(raw);
-  if (asApp.ok) {
-    return { ok: true, document: asApp.document, warnings: asApp.warnings };
-  }
-  const asLive = parseLiveAppMapDocument(raw);
-  if (asLive.ok) {
-    return { ok: true, document: liveAppMapToAppMap(asLive.document), warnings: asLive.warnings };
-  }
-  return { ok: false, message: `Не удалось разобрать JSON: ${asLive.errors[0]?.message ?? asApp.errors[0]?.message ?? 'неизвестная ошибка'}` };
 }
 
 /** Base введён без открытой карты: пусто — сброс ошибки, иначе проверка адреса. */

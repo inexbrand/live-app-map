@@ -4,8 +4,7 @@
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { chromium } from '@playwright/test';
-import type { SnapshotBrowser } from './snapshot-service';
+import { chromium, type Browser } from '@playwright/test';
 
 /**
  * Путь к исполняемому файлу браузера для снимков.
@@ -28,6 +27,6 @@ export function resolveSnapshotBrowserPath(env: Readonly<Record<string, string |
 }
 
 /** Запускает headless-браузер для снимков. */
-export function launchSnapshotBrowser(): Promise<SnapshotBrowser> {
+export function launchSnapshotBrowser(): Promise<Browser> {
   return chromium.launch({ executablePath: resolveSnapshotBrowserPath(process.env, existsSync) });
 }

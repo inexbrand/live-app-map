@@ -128,7 +128,7 @@ export default defineConfig({
     tailwindcss(),
     mapsCatalogPlugin(),
     errorReportsPlugin(),
-    lamGatewayPlugin(),
+    lamGatewayPlugin(project),
     lamStreamPlugin(),
     serialRestartPlugin(),
   ],

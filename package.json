@@ -17,6 +17,7 @@
     "dev": "bun run scripts/dev.ts",
     "browser:stop": "bun run apps/visualizer-spa/src/lib/stream/stream-browser-stop.ts",
     "dev:visualizer": "bun run --filter '@live-app-map/visualizer-spa' dev",
+    "check": "bun run apps/visualizer-spa/src/lib/checks/check-cli.ts",
     "scan": "bun run packages/cli/src/bin.ts scan",
     "dev:map": "bun run packages/cli/src/bin.ts dev",
     "scan:korbor": "bun run scripts/scan-korbor.ts",

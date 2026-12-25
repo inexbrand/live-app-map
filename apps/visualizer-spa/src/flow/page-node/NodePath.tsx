@@ -5,6 +5,7 @@
 import type { AppMapNode, DeviceViewport } from '@live-app-map/schema';
 import { commentsLabel } from '../../lib/comments/format';
 import type { PageStatus } from '../../lib/gateway/page-status';
+import { CheckBadge } from './CheckBadge';
 import { Badge } from '@/components/ui/badge';
 
 /** Props строки пути. */
@@ -26,6 +27,7 @@ export function NodePath(props: NodePathProps) {
   const { node, url, status, openComments, viewport } = props;
   return (
   <div className="page-node__path" title={url ?? node.pathPattern}>
+    <CheckBadge nodeId={node.id} />
     <StatusBadges status={status} openComments={openComments} />
     <span className="page-node__path-text">{node.pathExample ?? node.pathPattern}</span>
     {viewport === null ? null : (
