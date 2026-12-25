@@ -219,7 +219,8 @@ describe('сетка данных', () => {
     answer.ok = true;
     await user.click(ui.getByText('Вперёд'));
     await ui.findByText('строки 51–100 из 120');
-    expect(rowQueries.at(-1)?.get('page')).toBe('1');
+    // Подпись меняется раньше, чем запрос дойдёт до сервера
+    await waitFor(() => expect(rowQueries.at(-1)?.get('page')).toBe('1'));
     expect(ui.queryByText(/Сохранить изменения/)).toBeNull();
     } finally {
       window.confirm = original;

@@ -5,6 +5,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { chromium, type Browser } from '@playwright/test';
+import { withoutExtensions } from './quiet-browser';
 
 /**
  * Путь к исполняемому файлу браузера для снимков.
@@ -27,6 +28,6 @@ export function resolveSnapshotBrowserPath(env: Readonly<Record<string, string |
 }
 
 /** Запускает headless-браузер для снимков. */
-export function launchSnapshotBrowser(): Promise<Browser> {
-  return chromium.launch({ executablePath: resolveSnapshotBrowserPath(process.env, existsSync) });
+export async function launchSnapshotBrowser(): Promise<Browser> {
+  return withoutExtensions(await chromium.launch({ executablePath: resolveSnapshotBrowserPath(process.env, existsSync) }));
 }

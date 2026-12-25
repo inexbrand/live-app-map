@@ -96,7 +96,8 @@ function lastingFailures(requests: readonly SeenRequest[]): SeenRequest[] {
   for (const r of requests) {
     last.set(requestKey(r), r);
   }
-  return [...last.values()].filter((r) => r.status === null || r.status >= 400);
+  // 429 вызывает темп самой проверки: сотня экранов за минуту с одного адреса
+  return [...last.values()].filter((r) => r.status === null || (r.status >= 400 && r.status !== 429));
 }
 
 function requestRule(r: SeenRequest): CheckRule {

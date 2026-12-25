@@ -29,6 +29,7 @@ export const CHECK_RULES = {
   'unlabeled-control': { severity: 'warning', title: 'Кнопка или поле без подписи' },
   'slow-screen': { severity: 'warning', title: 'Экран долго открывается' },
   'slow-request': { severity: 'warning', title: 'Медленный запрос' },
+  flaky: { severity: 'notice', title: 'Ошибка не повторилась' },
   'role-no-access': { severity: 'notice', title: 'Экран закрыт для роли' },
   'no-real-id': { severity: 'notice', title: 'Экран открыт с выдуманным id' },
   'image-no-alt': { severity: 'notice', title: 'Картинка без описания' },

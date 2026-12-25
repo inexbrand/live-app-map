@@ -7,3 +7,4 @@ export * from './rules';
 export * from './cross-rules';
 export * from './problems';
 export * from './format';
+export { confirmScreen, needsConfirmation } from './confirm';

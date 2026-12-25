@@ -6,7 +6,7 @@ import { useEffect, useMemo } from 'react';
 import { Background, Controls, MiniMap, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, type Edge } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { DbTable } from '@live-app-map/schema';
-import { erdGraph } from '../../lib/erd-model';
+import { erdGraph, type ErdGraph } from '../../lib/erd-model';
 import { TableCard, type TableNode } from './TableCard';
 
 const nodeTypes = { table: TableCard };
@@ -19,8 +19,8 @@ export type ErdCanvasProps = {
   readonly onSelect: (exportName: string) => void;
 };
 
-function toNodes(tables: readonly DbTable[], selected: string | null): TableNode[] {
-  return erdGraph(tables).nodes.map((n) => ({
+function toNodes(graph: ErdGraph, selected: string | null): TableNode[] {
+  return graph.nodes.map((n) => ({
     id: n.id,
     type: 'table',
     position: { x: n.x, y: n.y },
@@ -41,9 +41,9 @@ function useFocusSelected(selected: string | null): void {
 function ErdFlow(props: ErdCanvasProps) {
   const { tables, selected, onSelect } = props;
   const graph = useMemo(() => erdGraph(tables), [tables]);
-  const [nodes, setNodes, onNodesChange] = useNodesState<TableNode>(toNodes(tables, selected));
+  const [nodes, setNodes, onNodesChange] = useNodesState<TableNode>([]);
   // Новые таблицы — новая раскладка; смена выбора меняет только отметку, позиции остаются
-  useEffect(() => setNodes(toNodes(tables, null)), [tables, setNodes]);
+  useEffect(() => setNodes(toNodes(graph, null)), [graph, setNodes]);
   useEffect(() => setNodes((ns) => ns.map((n) => (n.data.active === (n.id === selected) ? n : { ...n, data: { ...n.data, active: n.id === selected } }))), [selected, setNodes]);
   useFocusSelected(selected);
   const edges = useMemo(

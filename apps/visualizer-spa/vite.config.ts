@@ -23,6 +23,7 @@ import { mcpAgentMiddleware } from './src/lib/mcp-middleware';
 import { httpsPathProxyMiddleware } from './src/lib/https-path-proxy';
 import { attachFrameBypass, stripProxyPrefix } from './src/lib/frame-bypass';
 import { mapsIndexMiddleware } from './src/lib/maps-index-middleware';
+import { loopbackOnlyPlugin } from './src/lib/loopback-only';
 import { tlsCheckMiddleware } from './src/lib/tls-check-middleware';
 import { lamGatewayPlugin } from './src/lib/gateway/vite-plugin';
 import { lamStreamPlugin } from './src/lib/stream/stream-plugin';
@@ -124,6 +125,7 @@ export default defineConfig({
     alias: { '@': path.resolve(spaRoot, 'src') },
   },
   plugins: [
+    loopbackOnlyPlugin(),
     react(),
     tailwindcss(),
     mapsCatalogPlugin(),

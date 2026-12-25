@@ -149,7 +149,7 @@ describe('runInit', () => {
     expect(text).toContain('создан: .live-app-map/config.ts');
     expect(text).toContain('впишите baseUrl (адрес dev-сервера) в .live-app-map/config.ts для: admin');
     expect(text).toContain(`bun run scan -- --project "${dir}"`);
-    expect(text).toContain(`bun run dev -- --project "${dir}"`);
+    expect(text).toContain(`bun run start -- --project "${dir}"`);
   });
 
   test('без package.json — понятная ошибка', async () => {

@@ -277,7 +277,7 @@ export function scanCommand(projectDir: string): string {
 
 /** Команда визуализатора проекта из клона Live App Map. */
 export function devCommand(projectDir: string): string {
-  return `bun run dev -- --project "${projectDir}"`;
+  return `bun run start -- --project "${projectDir}"`;
 }
 
 /** Пишет файл, если его нет; возвращает true, если создал. */

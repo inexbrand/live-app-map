@@ -34,6 +34,7 @@ let paint = '#0a0';
 beforeAll(() => {
   root = mkdtempSync(path.join(tmpdir(), 'lam-check-'));
   let auth = 0;
+  let shaky = 0;
   app = Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
@@ -42,6 +43,10 @@ beforeAll(() => {
       const p = new URL(req.url).pathname;
       if (p === '/data/never') {
         await Bun.sleep(30_000);
+      }
+      if (p === '/shaky') {
+        // Сбой один раз: при втором открытии экран работает
+        return new Response(html('<p>Жив</p>'), { status: shaky++ === 0 ? 502 : 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
       }
       if (p === '/data/401') {
         // Первый отказ, затем вход обновился — это не проблема
@@ -74,7 +79,7 @@ const rulesOf = (r: CheckReport, p: string): CheckRule[] => r.screens.find((s) =
 
 describe('проверка экранов в браузере', () => {
   test('каждая поломка найдена, исправная страница чиста', async () => {
-    const paths = ['/ok', '/boom', '/blank', '/wide', '/sloppy', '/api', '/dead', '/wait'];
+    const paths = ['/ok', '/boom', '/blank', '/wide', '/sloppy', '/api', '/dead', '/wait', '/shaky'];
     const r = await run('all', [...paths.map((p) => target(p)), target('/modal', { steps: [{ click: 'text=Нет такой' }] })]);
     expect(Object.fromEntries([...paths, '/modal'].map((p) => [p, rulesOf(r, p)]))).toEqual({
       '/ok': [],
@@ -85,6 +90,7 @@ describe('проверка экранов в браузере', () => {
       '/api': ['server-error', 'request-rejected'],
       '/dead': ['page-failed'],
       '/wait': ['stuck-loading'],
+      '/shaky': ['flaky'],
       '/modal': ['step-failed'],
     });
     const wide = r.screens.find((s) => s.target.path === '/wide')?.findings[0];

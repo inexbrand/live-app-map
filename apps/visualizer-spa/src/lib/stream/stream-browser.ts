@@ -11,6 +11,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { chromium, type Browser } from '@playwright/test';
+import { withoutExtensions } from '../gateway/quiet-browser';
 import { resolveSnapshotBrowserPath } from '../gateway/snapshot-browser';
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -115,7 +116,7 @@ export async function launchStreamBrowser(env: Env = process.env): Promise<Brows
     starting.set(port, run);
     await run;
   }
-  return chromium.connectOverCDP(cdpUrl(port));
+  return withoutExtensions(await chromium.connectOverCDP(cdpUrl(port)));
 }
 
 /**
